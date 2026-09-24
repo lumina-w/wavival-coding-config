@@ -8,14 +8,15 @@ survives a machine change.
 | Path in this repo | Restored to | How |
 |---|---|---|
 | `claude/CLAUDE.md` | `~/.claude/CLAUDE.md` | symlink |
-| `claude/hooks/` (4 scripts) | `~/.claude/hooks/` | symlink (whole directory) |
+| `claude/hooks/` (2 scripts) | `~/.claude/hooks/` | symlink (whole directory) |
 | `claude/skills/docs-sync/` | `~/.claude/skills/docs-sync/` | symlink (one per skill) |
 | `claude/settings.json` | `~/.claude/settings.json` | **copy, not a symlink** |
 | `restore.sh` | n/a | installs everything above |
 | `sync-settings.sh` | n/a | diffs the live `settings.json` against the copy here |
 
-The four hooks are `guard_branch_scoped_git.sh`, `guard_merge_confirmation.sh`,
-`guard_protected_commit.sh` and `docs_sync_reminder.py`. `docs-sync` is the only
+The two hooks are `guard_branch_scoped_git.sh` and `docs_sync_reminder.py`.
+`guard_protected_commit.sh` and `guard_merge_confirmation.sh` were retired:
+`@lumina-w/dev-standards`, installed in each repo, replaces them. `docs-sync` is the only
 custom skill. There were no custom slash commands or subagents when this repo
 was created.
 
@@ -116,9 +117,10 @@ not picked up automatically: move it into `claude/skills/` and re-run
 ## Things to know
 
 - `git push *`, `git config *` and `git merge *` are allowed in `settings.json`.
-  The real barrier is the hooks (`guard_protected_commit.sh` and
-  `guard_merge_confirmation.sh`), so do not restore `settings.json` without
-  them. `restore.sh` installs both together.
+  The real barrier is the hooks: `guard_branch_scoped_git.sh` here and, in
+  each repo, the ones `@lumina-w/dev-standards` installs. So do not restore
+  `settings.json` without them. `restore.sh` installs this repo's hooks
+  together with it.
 - `autoMode.environment` in `settings.json` still lists the `.env` paths and
   the trusted repo of one specific project. Adjust it for the projects on each
   machine.

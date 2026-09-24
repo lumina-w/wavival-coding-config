@@ -61,26 +61,6 @@
             "statusMessage": "Verificando destino del PR..."
           }
         ]
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash $HOME/.claude/hooks/guard_merge_confirmation.sh",
-            "timeout": 10
-          }
-        ]
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash $HOME/.claude/hooks/guard_protected_commit.sh",
-            "timeout": 10
-          }
-        ]
       }
     ],
     "Stop": [
