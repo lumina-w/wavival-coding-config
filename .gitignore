@@ -1,0 +1,22 @@
+# Whitelist: ignore everything, then re-include only what this repo tracks.
+*
+
+!.gitignore
+!README.md
+!restore.sh
+!sync-settings.sh
+
+!claude/
+!claude/CLAUDE.md
+!claude/settings.json
+!claude/hooks/
+!claude/hooks/**
+!claude/skills/
+!claude/skills/**
+
+# Never tracked, even inside the whitelisted directories above.
+*.local.json
+*.bak
+*.tmp
+__pycache__/
+*.pyc

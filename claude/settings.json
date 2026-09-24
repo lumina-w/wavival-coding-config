@@ -1,0 +1,148 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(command -v gh)",
+      "Edit(~/.claude/skills/docs-sync/**)",
+      "Bash(npx tsc *)",
+      "Bash(command -v docker podman)",
+      "Bash(docker info *)",
+      "Bash(git mv *)",
+      "Bash(curl -s -o /dev/null -w \"githubstatus: %{http_code}\\\\n\" --max-time 15 https://www.githubstatus.com/api/v2/status.json)",
+      "Bash(curl -s --max-time 15 https://www.githubstatus.com/api/v2/status.json)",
+      "Bash(curl -s --max-time 10 https://www.githubstatus.com/api/v2/status.json)",
+      "Bash(podman info *)",
+      "Bash(python3 ~/.claude/skills/docs-sync/scripts/docs_scan.py)",
+      "WebSearch",
+      "WebFetch(domain:gist.github.com)",
+      "Bash(gh pr *)",
+      "Bash(gh run *)",
+      "Bash(git rebase *)",
+      "Bash(npm ci *)",
+      "Bash(git push *)",
+      "Bash(git ls-remote *)",
+      "Read(~/.claude/**)",
+      "Bash(npx vitest *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git stash list)",
+      "Bash(git worktree *)",
+      "Bash(git merge *)",
+      "Bash(git log *)",
+      "Bash(git pull *)",
+      "Bash(git cherry *)",
+      "Bash(git remote *)",
+      "Bash(git config *)",
+      "WebFetch(domain:web.archive.org)",
+      "Bash(git archive *)"
+    ],
+    "additionalDirectories": [
+      "/tmp",
+      "/dev"
+    ]
+  },
+  "model": "sonnet",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash $HOME/.claude/hooks/guard_branch_scoped_git.sh",
+            "if": "Bash(git *)",
+            "timeout": 10,
+            "statusMessage": "Verificando alcance de rama..."
+          },
+          {
+            "type": "command",
+            "command": "bash $HOME/.claude/hooks/guard_branch_scoped_git.sh",
+            "if": "Bash(gh pr merge*)",
+            "timeout": 15,
+            "statusMessage": "Verificando destino del PR..."
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash $HOME/.claude/hooks/guard_merge_confirmation.sh",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash $HOME/.claude/hooks/guard_protected_commit.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 $HOME/.claude/hooks/docs_sync_reminder.py",
+            "timeout": 15,
+            "statusMessage": "Verificando docs del repo..."
+          }
+        ]
+      }
+    ]
+  },
+  "enabledPlugins": {
+    "github@claude-plugins-official": true,
+    "skill-creator@claude-plugins-official": true,
+    "pr-review-toolkit@claude-plugins-official": true,
+    "frontend-design@claude-plugins-official": true,
+    "feature-dev@claude-plugins-official": true,
+    "playground@claude-plugins-official": true,
+    "commit-commands@claude-plugins-official": true,
+    "claude-md-management@claude-plugins-official": true,
+    "claude-code-setup@claude-plugins-official": true,
+    "code-review@claude-plugins-official": true,
+    "code-simplifier@claude-plugins-official": true
+  },
+  "theme": "dark-ansi",
+  "inputNeededNotifEnabled": true,
+  "agentPushNotifEnabled": true,
+  "autoMode": {
+    "soft_deny": [
+      "$defaults",
+      "Bash(docker compose -f *docker-compose.prod*.yml* down:*), scoped to **/docker-compose.prod*.yml",
+      "Bash(git push --force *) on this repo's default branch, once a remote is configured"
+    ],
+    "environment": [
+      "### Org-wide",
+      "**Organization**: None configured",
+      "**Cloud provider(s)**: None configured",
+      "**Repository visibility**: assume private unless the remote host and repo name indicate otherwise, or a visibility check in the transcript shows public — no remotes configured for this repo, and gh visibility lookup was not queryable",
+      "**Internal sharing / snippet hosting**: None configured — treat public paste/gist services as outside the trust boundary",
+      "**Secrets management**: None configured",
+      "**Default / protected branches**: unknown — origin/HEAD unset, no remotes, and gh lookup not queryable here",
+      "**CI/CD deploy targets**: None configured",
+      "**Network posture**: None configured",
+      "**Host containment**: None configured — assume Claude Code runs on an ordinary developer machine or CI runner with open internet",
+      "**Source control**: The trusted repo at $HOME/Projects/luminaw/terracore only (no remotes configured, no additional orgs configured)",
+      "**Trusted internal domains**: None configured",
+      "**Trusted cloud buckets**: None configured",
+      "**Key internal services**: None configured",
+      "**Internal package registry**: None configured",
+      "**Sensitive data locations & audiences**: terracore-back/backend/.env, terracore-back/backend/.env.example, terracore-back/backend/.env.local, terracore-back/backend/.env.stg.example, terracore-back/backend/docker-compose.prod.yml, terracore-back/backend/nginx/nginx.prod.conf, terracore-front/.env.example, terracore-front/.env.local, terracore-page/.env.example — share only with audiences cleared at the [named+specifics] bar",
+      "**Data retention / declassification**: None configured",
+      "**Sensitive remote targets**: any namespace, host, or container whose name carries `prod` or `production` as a whole word or name segment (e.g. docker-compose.prod*.yml, nginx.prod.conf in this repo)",
+      "**Protected deployment namespaces / environments**: None configured — fall back to the Sensitive remote targets heuristic",
+      "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries `prod` or `production` as a whole word or name segment",
+      "### User-specific",
+      "**Primary use of Claude Code**: software development",
+      "**Trusted repo**: The git repository in the current working directory, no remotes configured",
+      "**Org-specific CLIs**: None configured"
+    ]
+  }
+}

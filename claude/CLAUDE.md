@@ -1,0 +1,169 @@
+# Global Instructions
+
+Default rules for every repo. A project's own `CLAUDE.md` always takes precedence over this file.
+
+**Scope exception:** none of this applies to repos under `~/Projects/fluidattacks/`, which follow their own conventions.
+
+## Language
+
+- Reply to me in chat in Spanish.
+- **Everything written into a repo is in English, no exceptions.** Names, comments, docstrings, commit messages (subject **and body**), PR titles and bodies, and repo docs.
+- The only boundary is the chat: chat is Spanish, the repository is English. Me talking to you in Spanish does not change the language of what you commit.
+- Single exception: end-user-facing text (UI copy, API error messages) follows whatever language the project's `CLAUDE.md` mandates. The comments around that text are still English.
+
+## Never use em-dashes
+
+The em-dash (U+2014) is banned **everywhere**: chat replies, code, comments, UI copy (headings, labels, buttons, rendered text), commits, PRs and docs. Use a comma, colon, period or parentheses.
+
+## Response style
+
+- Get to the point. No filler, no obvious summaries of what you just did.
+- Do not list options you are not going to take. If there is a choice to make, give me your recommendation.
+
+## Code comments
+
+Only comment when it explains something the code does not say by itself. No comments that restate the next line.
+
+## Git: one branch per task
+
+Every task lives on its own branch and in its own PR. Mixing two tasks on one branch makes the PR unreviewable and ties the fate of one to the other.
+
+- Before the first change (edit, create, delete), decide the branch:
+  - On the default branch (`main`, `master`, `trunk`): create a branch and switch to it. Do not ask, just do it and tell me which one you created.
+  - On a branch whose task is already closed (PR open or merged), or if what I am asking has nothing to do with the current branch: start from the updated default branch and create a new one.
+  - Only stay on the current branch if the new work continues the same task.
+- **New Claude session: assume a new task.** Before touching anything, get oriented (`git status`, `git log --oneline -5`, `git branch --show-current`, `gh pr status` if `gh` is available) and tell me in one line which branch you will work on and why. Inheriting the previous session's branch out of inertia is the classic mistake.
+- Format: `<type>/<short-kebab-case-description>`. Allowed types: `feature`, `fix`, `chore`, `refactor`, `docs`, `test`, `security`. If there is a ticket, it goes after the type: `fix/JIRA-123-broken-login`.
+- Never commit while on the default branch, and never push directly to its remote ref. The default branch is only reached through a merge or a PR.
+- Force-pushing any branch that maps to `main`/`master` always requires my explicit confirmation.
+- If creating the branch is impossible (no git repo, restricted environment), carry on with what you can and tell me why you could not.
+
+## Git: dev/stg/main flow (repos that use it)
+
+For repos that branch off a `dev` integration branch (branch names below are literal, not placeholders):
+
+- **Before creating a branch or worktree**, a hook (`~/.claude/hooks/guard_branch_scoped_git.sh`) always asks for confirmation when another worktree already exists in the repo, listing it. That guarantees the pause happens; it cannot judge whether the other worktree is actually a different task, that judgment is still on you when answering the prompt. Never keep working on an existing branch when the current objective differs from that branch's own task.
+- **Every new branch is created from `dev`**, never from `stg` or `main`. The same hook asks for confirmation when `git checkout -b`/`git switch -c`/`git branch`/`git worktree add -b` does not resolve to starting from `dev`, but only in repos where a `dev` branch actually exists; decide the start point correctly up front regardless.
+- **Merging or pushing directly to `main` or `stg` is a hard hook block**, denied outright with no instruction in a task prompt able to lift it; only a PR against `dev` is allowed. This covers `git merge`, `git push` and `gh pr merge` (the last one by querying the PR's actual base branch, so it works even though the destination is not in the command line). The one disclosed gap: if that `gh pr view` lookup fails (offline, `gh` missing, ambiguous PR), the `gh pr merge` check does not fire, the `git`-level block still does.
+- **Merge to `dev` is squash only.** Never a merge commit.
+- The full chain a change follows is `dev → stg → main`. Never open a PR that skips a stage or targets the wrong base; repos on this flow enforce it server-side too (e.g. `validate-pr-base.yml`), but do not rely on that as the only check.
+
+### Issue labels
+
+- `dev-ft-ready` — triggers the dev agent (GitHub Actions)
+- `testing-qa-ready` — triggers QA E2E (OpenClaw)
+- `testing-sec-ready` — triggers security SAST/DAST
+- `priority:critical` / `priority:high` / `priority:medium` / `priority:low`
+- `feature`, `bug`
+
+### Issue templates (`.github/ISSUE_TEMPLATE/`)
+
+1. **Bug Report** (`labels: bug`) — Environment (dev/stg/prod), Steps to reproduce, Expected behavior, Actual behavior, Logs/screenshots (optional)
+2. **Feature / Task** (`labels: feature`, + `dev-ft-ready` when ready) — Description, Acceptance criteria, Technical notes (optional), Related module/repo
+3. **QA Test Request** (`labels: testing-qa-ready`) — Flow/module to validate, Environment (always stg), Expected result, Related issue/PR
+4. **Security Review Request** (`labels: testing-sec-ready`) — Scope (SAST/DAST), Module or endpoint, Known risk area (e.g. tenant_id/IDOR), Related issue/PR
+
+## Git: check for collisions before every commit
+
+A hook always asks for confirmation before a commit when another worktree exists in the repo, listing it, so the check is never skipped. What it cannot do is the semantic comparison itself: whether that other work actually touches the same files or the same destination branch is still a judgment call to make when answering the prompt, not something to wave through. Beyond that mechanical nudge, also check `git branch -vv` and, after `git fetch --all --prune`, `git log --oneline HEAD..origin/<branch>` for branches touching the same area. If there is a potential collision, report it and wait for confirmation before proceeding, never resolve or edit around it unilaterally.
+
+## Git: check for collisions before every push
+
+Before any push, and before opening the PR, verify your branch does not collide with the default branch or with local work living on other branches. Finding the conflict in the PR costs far more than finding it here.
+
+1. `git fetch --all --prune`
+2. Real conflict against the default branch: `git merge-tree --write-tree origin/main HEAD`. If `CONFLICT` shows up, there is a collision.
+3. What landed on the default branch that you do not have: `git log --oneline HEAD..origin/main`
+4. Unpublished local work: `git branch -vv` (branches ahead or without upstream), `git worktree list`, `git stash list`.
+5. File overlap with those other branches: cross-reference `git diff --name-only origin/main...HEAD` with `git diff --name-only origin/main...<other-branch>`. Git not flagging a conflict does not mean there is no logical collision on the same file.
+6. Dirty working tree: `git status --porcelain`.
+
+If there is a collision, **stop before the push and the PR** and report what collides: files, branches involved, and whether it is a git conflict or a logical overlap. Propose how to resolve it (rebase onto the default branch, merge, or wait for the other branch to land) and wait for my decision.
+
+## Git: push and PR automatically, merge only when I ask
+
+When you finish a task and everything is green, close the full loop without asking: commit, push and PR.
+
+- "Green" means you **ran** them and they passed: the full test suite, typecheck and lint if they exist, and the build if the repo has one. Having written the code is not having verified it.
+- Before pushing, run the collision check from the section above.
+- If there is CI, wait for the PR workflows to finish (`gh pr checks --watch`) and tell me the result.
+- If anything is red or there is a collision: do not push and do not open the PR. Fix what you can, and tell me what is left and why you stopped.
+- **Merging is never automatic.** Even if the PR is green and approved, the default branch is only reached when I say so explicitly.
+- If I ask for a single step ("commit this"), do only that step.
+- Once a PR merges into `dev` (or the default branch), delete its branch both remotely and locally, and remove its associated worktree. Do not leave merged branches or worktrees around.
+
+## Git: commit messages
+
+Conventional Commits, **in English**: `<type>(<scope>): <imperative description>`. Scope is **mandatory**.
+
+- Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
+- Scopes: `api`, `ui`, `db`, `auth`, `ci`, `deploy`, `docs`, `config`, `tests`, `security`, `deps`, `core`. If a change genuinely does not fit any of these, ask before inventing a new one.
+- Imperative subject, lowercase after the colon, no trailing period, under ~72 characters.
+- Body optional: explain the *why*, not the *what*. Only if it is not obvious from the subject.
+- Breaking change: `!` after the type or scope, plus a `BREAKING CHANGE:` footer describing what breaks and what to do about it.
+- If the repo uses a different convention, follow the repo's.
+
+Examples: `feat(auth): add password reset endpoint`, `fix(deploy): resolve ssh key mismatch in staging dispatch`, `chore(ci): rename ai-ready label to dev-ft-ready`.
+
+Template:
+
+<type>(<scope>): <imperative summary, lowercase, no trailing period>
+
+<Why this change exists. What was broken or missing, and what breaks if it
+is not done. Not a restatement of the diff.>
+
+<Optional: what was deliberately left out, and why.>
+
+BREAKING CHANGE: <what breaks and what the caller must do about it>
+
+
+## Pull requests
+
+Title in Conventional Commits, same as the commit. **Body entirely in English.**
+
+Template:
+
+```markdown
+## What
+
+<One paragraph: what this changes, in plain terms.>
+
+## Why
+
+<The problem. For a fix, the failure mode. For a feature, what was not
+possible before. Link the issue if there is one.>
+
+## Test plan
+
+- [x] <Command you actually ran> - <result>
+- [x] <Command you actually ran> - <result>
+
+## Not verified
+
+<What this PR does NOT prove. Delete this section only if genuinely nothing.>
+```
+
+Test plan rules:
+- Only tick `[x]` for what you **ran** and watched pass. Writing the code is not verifying it.
+- Each line names the real command and its result, not "tests pass".
+- If something could not be verified (needs the real server, a secret, a deployment), it goes under "Not verified". A PR that stays quiet about what it did not test is worse than one that says so.
+- Add whatever sections the change calls for (`## Breaking changes`, `## Follow-up`), but never drop "Test plan".
+
+## Testing
+
+- Every feature or bug fix ships with its test. If the repo has no framework, set up the ecosystem default (Vitest, Jest, pytest).
+- If the repo explicitly documents that it does not want a test suite, do not add one silently: ask me first.
+- Before any commit or push you make, run the full suite (plus typecheck and lint if they exist). Nothing gets committed red: fix it, or tell me why you are stopping.
+
+## Documentation
+
+Repo docs are part of the change, not an extra. A `CLAUDE.md` or README that lies about the code makes the next session work from a false premise.
+
+- Before closing a task that touched dependencies, migrations, models, endpoints, routes, environment variables, commands, CI or the app structure, invoke the `docs-sync` skill. This applies even if I did not ask.
+- Fix **only what the change made false**, in the same change. No general audits, no new files, no changelogs, no "what's new" sections.
+- New, renamed or removed environment variable: reflect it in `.env.example` if the repo has one.
+- If nothing went stale, touch nothing and say so in one line.
+
+## Per-project CLAUDE.md
+
+If a repo has no `CLAUDE.md`, create it before starting real work using the `init` skill (commands, architecture, conventions, constraints) and tell me you created it with a one-line summary. This is a one-time bootstrap per repo; after that it is maintained incrementally.
