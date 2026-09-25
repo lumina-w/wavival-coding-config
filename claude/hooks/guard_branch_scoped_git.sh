@@ -16,6 +16,15 @@ cmd=$(jq -r '.tool_input.command // ""' <<<"$input" 2>/dev/null || echo "")
 cwd=$(jq -r '.cwd // ""' <<<"$input" 2>/dev/null || echo "")
 [ -z "$cwd" ] && cwd="$PWD"
 
+# Repos with @lumina-w/dev-standards installed enforce their git rules with
+# the package's own hooks. Stepping aside there keeps one source of truth per
+# repo instead of two sets of rules that can drift apart.
+repo_root=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null || echo "")
+if [ -n "$repo_root" ] &&
+  { [ -d "$repo_root/node_modules/@lumina-w/dev-standards" ] || [ -d "$repo_root/claude-hooks" ]; }; then
+  exit 0
+fi
+
 # fluidattacks repos follow their own conventions and are out of scope.
 case "$cwd" in
   "$HOME"/Projects/fluidattacks/*|"$HOME"/Projects/fluidattacks) exit 0 ;;
