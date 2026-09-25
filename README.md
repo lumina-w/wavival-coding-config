@@ -1,4 +1,4 @@
-# lumina-w-dotfiles
+# wavival-coding-config
 
 Versioned backup of the global Claude Code configuration (`~/.claude/`), so it
 survives a machine change.
@@ -48,12 +48,12 @@ that is not here.
 ## Restore on a new machine
 
 ```bash
-git clone <repo-url> ~/lumina-w-dotfiles
-~/lumina-w-dotfiles/restore.sh --dry-run   # review what would happen
-~/lumina-w-dotfiles/restore.sh
+git clone <repo-url> ~/wavival-coding-config
+~/wavival-coding-config/restore.sh --dry-run   # review what would happen
+~/wavival-coding-config/restore.sh
 ```
 
-The repo must live at `~/lumina-w-dotfiles`, because the symlinks point to it.
+The repo must live at `~/wavival-coding-config`, because the symlinks point to it.
 Restart Claude Code afterwards. Credentials are not stored here, so
 authenticate again and reinstall any plugin that did not come back on its own
 (`/plugin`).
@@ -81,10 +81,10 @@ for f in CLAUDE.md hooks skills/docs-sync settings.json; do
   fi
 done
 
-ln -s ~/lumina-w-dotfiles/claude/CLAUDE.md ~/.claude/CLAUDE.md
-ln -s ~/lumina-w-dotfiles/claude/hooks ~/.claude/hooks
-ln -s ~/lumina-w-dotfiles/claude/skills/docs-sync ~/.claude/skills/docs-sync
-install -m 600 ~/lumina-w-dotfiles/claude/settings.json ~/.claude/settings.json
+ln -s ~/wavival-coding-config/claude/CLAUDE.md ~/.claude/CLAUDE.md
+ln -s ~/wavival-coding-config/claude/hooks ~/.claude/hooks
+ln -s ~/wavival-coding-config/claude/skills/docs-sync ~/.claude/skills/docs-sync
+install -m 600 ~/wavival-coding-config/claude/settings.json ~/.claude/settings.json
 ```
 
 ## `settings.json` is a copy, not a link
@@ -100,7 +100,7 @@ Nothing is rewritten when the copy is installed. Hook commands use a literal
 To see what changed on this machine before committing:
 
 ```bash
-~/lumina-w-dotfiles/sync-settings.sh
+~/wavival-coding-config/sync-settings.sh
 ```
 
 It only prints a diff (exit 0 identical, 1 different) and warns about new lines
