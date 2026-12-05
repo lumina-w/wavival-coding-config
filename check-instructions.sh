@@ -7,13 +7,21 @@
 #
 #   ./check-instructions.sh                  compare with engineering-standards main (needs gh)
 #   ./check-instructions.sh path/to/file.md  compare with a local copy of that file
+#   ./check-instructions.sh --update [path]  overwrite claude/CLAUDE.md with the standards text
 #
-# Read-only. Exit status: 0 identical, 1 different (diff printed), 2 error.
+# Read-only unless --update. Exit status: 0 identical (or updated), 1 different
+# (diff printed), 2 error.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOCAL="$REPO/claude/CLAUDE.md"
 MARKER='<!-- verbatim-copy-of: wavival-coding-config/claude/CLAUDE.md -->'
+
+UPDATE=0
+if [[ "${1:-}" == "--update" ]]; then
+  UPDATE=1
+  shift
+fi
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
@@ -39,6 +47,12 @@ PY
 then
   echo "marker line not found exactly once in docs/claude-instructions.md" >&2
   exit 2
+fi
+
+if ((UPDATE)); then
+  cp "$tmp/body.md" "$LOCAL"
+  echo "claude/CLAUDE.md updated from engineering-standards docs/claude-instructions.md"
+  exit 0
 fi
 
 if cmp -s "$tmp/body.md" "$LOCAL"; then

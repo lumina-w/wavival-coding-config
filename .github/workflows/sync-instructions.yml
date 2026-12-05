@@ -1,0 +1,70 @@
+# Daily sync of claude/CLAUDE.md from lumina-w/engineering-standards
+# (docs/claude-instructions.md, the text below its marker line). When the two
+# differ it pushes the standards text to the branch chore/sync-global-instructions
+# and opens a PR, which the auto-merge workflow merges once CI passes. The
+# lumina-w-release GitHub App pushes and opens the PR: a PR opened with the
+# workflow's own token would not start the CI it has to pass.
+name: Sync global instructions
+
+on:
+  schedule:
+    - cron: '0 11 * * *'  # 06:00 in Bogota
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sync-instructions
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: [self-hosted, build, lumina-w]
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      BRANCH: chore/sync-global-instructions
+    steps:
+      - uses: actions/create-github-app-token@v3
+        id: app
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ steps.app.outputs.token }}
+      - name: Compare with engineering-standards
+        id: compare
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/claude-instructions.md" \
+            https://raw.githubusercontent.com/lumina-w/engineering-standards/main/docs/claude-instructions.md
+          set +e
+          ./check-instructions.sh "$RUNNER_TEMP/claude-instructions.md"
+          rc=$?
+          set -e
+          case "$rc" in
+            0) echo "changed=false" >> "$GITHUB_OUTPUT" ;;
+            1) echo "changed=true" >> "$GITHUB_OUTPUT" ;;
+            *) exit "$rc" ;;
+          esac
+      - name: Open or update the sync PR
+        if: steps.compare.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          APP_USER_ID: '365258856'
+        run: |
+          ./check-instructions.sh --update "$RUNNER_TEMP/claude-instructions.md"
+          git config user.name "$APP_SLUG[bot]"
+          git config user.email "$APP_USER_ID+$APP_SLUG[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git commit -q -am "docs(config): sync global instructions from engineering-standards"
+          git push -q --force origin "$BRANCH"
+          if [ -z "$(gh pr list --head "$BRANCH" --state open --json number -q '.[].number')" ]; then
+            gh pr create --base main --head "$BRANCH" \
+              --title "docs(config): sync global instructions from engineering-standards" \
+              --body "Daily sync: \`claude/CLAUDE.md\` now matches the text below the marker line of \`docs/claude-instructions.md\` on lumina-w/engineering-standards \`main\`. Opened by the \`Sync global instructions\` workflow; auto-merge merges it when CI passes."
+          fi

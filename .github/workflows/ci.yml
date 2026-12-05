@@ -1,0 +1,83 @@
+# CI of this repo. The private repo runs on the lumina-w self-hosted build
+# runner (hosted minutes are not available to private repos), per the runner
+# standard of lumina-w/engineering-standards. The commit, PR title and secret
+# checks are the organization's shared workflows, pinned to a commit of
+# engineering-standards main until a release tag contains them.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: verify
+    runs-on: [self-hosted, build, lumina-w]
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Syntax
+        run: |
+          bash -n check-instructions.sh restore.sh sync-settings.sh \
+            claude/hooks/*.sh claude/hooks/lib/*.sh claude/hooks/tests/*.sh
+          python3 -m py_compile claude/hooks/*.py claude/hooks/lib/*.py \
+            claude/skills/docs-sync/scripts/docs_scan.py
+          python3 -m json.tool claude/settings.json >/dev/null
+          python3 -m json.tool .commitlintrc.json >/dev/null
+      - name: Hook tests
+        run: |
+          for t in claude/hooks/tests/*.sh; do
+            echo "::group::$t"
+            bash "$t"
+            echo "::endgroup::"
+          done
+      - name: Restore dry run
+        run: HOME="$(mktemp -d)" ./restore.sh --dry-run
+      - name: Global instructions match engineering-standards
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/claude-instructions.md" \
+            https://raw.githubusercontent.com/lumina-w/engineering-standards/main/docs/claude-instructions.md
+          ./check-instructions.sh "$RUNNER_TEMP/claude-instructions.md"
+
+  pr-title:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+    uses: lumina-w/engineering-standards/.github/workflows/shared-pr-title.yml@6425fdcecd2e58951f4f221521d5bf7ffa79cfca
+    with:
+      runner-label: '["self-hosted", "build", "lumina-w"]'
+      dev-standards-ref: v0.10.0
+    secrets:
+      DEV_STANDARDS_DEPLOY_KEY: ${{ secrets.DEV_STANDARDS_DEPLOY_KEY }}
+
+  commitlint:
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: lumina-w/engineering-standards/.github/workflows/shared-commitlint.yml@6425fdcecd2e58951f4f221521d5bf7ffa79cfca
+    with:
+      runner-label: '["self-hosted", "build", "lumina-w"]'
+      dev-standards-ref: v0.10.0
+    secrets:
+      DEV_STANDARDS_DEPLOY_KEY: ${{ secrets.DEV_STANDARDS_DEPLOY_KEY }}
+
+  gitleaks:
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: lumina-w/engineering-standards/.github/workflows/shared-gitleaks.yml@6425fdcecd2e58951f4f221521d5bf7ffa79cfca
+    with:
+      runner-label: '["self-hosted", "build", "lumina-w"]'
+    secrets:
+      GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
