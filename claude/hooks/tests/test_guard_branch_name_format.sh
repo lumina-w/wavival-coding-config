@@ -2,7 +2,7 @@
 # Test harness for ~/.claude/hooks/guard_branch_name_format.sh.
 set -uo pipefail
 
-HOOK="$HOME/.claude/hooks/guard_branch_name_format.sh"
+HOOK="$(cd "$(dirname "$0")/.." && pwd)/guard_branch_name_format.sh"
 pass=0
 fail=0
 

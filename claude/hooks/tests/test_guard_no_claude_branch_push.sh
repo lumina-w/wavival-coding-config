@@ -2,7 +2,7 @@
 # Test harness for ~/.claude/hooks/guard_no_claude_branch_push.sh.
 set -uo pipefail
 
-HOOK="$HOME/.claude/hooks/guard_no_claude_branch_push.sh"
+HOOK="$(cd "$(dirname "$0")/.." && pwd)/guard_no_claude_branch_push.sh"
 pass=0
 fail=0
 
