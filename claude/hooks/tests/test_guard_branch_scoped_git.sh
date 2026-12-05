@@ -74,5 +74,45 @@ got=$(jq -nc --arg c "gh pr merge 1 --merge" --arg d "$R" '{tool_input:{command:
   jq -r '.hookSpecificOutput.permissionDecision // "none"')
 if [ "$got" = ask ]; then pass=$((pass + 1)); else fail=$((fail + 1)); echo "FAIL expected=ask got=$got: gh pr merge without GitHub"; fi
 
+# Every merge path, against a stub gh. FAKE_BASE is the PR base it reports;
+# FAKE_FLOW=1 makes repos/<nwo>/branches/dev exist; FAKE_FAIL=1 fails every call.
+mkdir -p "$T/bin"
+cat > "$T/bin/gh" <<'STUB'
+#!/usr/bin/env bash
+[ "${FAKE_FAIL:-}" = 1 ] && exit 1
+case "$*" in
+  *"pr view"*) echo "$FAKE_BASE https://github.com/o/r/pull/5" ;;
+  *"api repos/"*"/pulls/"*) echo "$FAKE_BASE" ;;
+  *"/branches/dev"*|*"/branches/stg"*) [ "${FAKE_FLOW:-}" = 1 ] || exit 1 ;;
+  *"api repos/"*) exit 0 ;;
+esac
+exit 0
+STUB
+chmod +x "$T/bin/gh"
+
+stub() { # expect base flow fail command
+  local got
+  got=$(jq -nc --arg c "$5" --arg d "$R" '{tool_input:{command:$c},cwd:$d}' |
+    PATH="$T/bin:$PATH" FAKE_BASE="$2" FAKE_FLOW="$3" FAKE_FAIL="$4" bash "$HOOK" 2>/dev/null |
+    jq -r '.hookSpecificOutput.permissionDecision // "none"')
+  [ -z "$got" ] && got=none
+  if [ "$1" = "$got" ]; then pass=$((pass + 1)); else fail=$((fail + 1)); printf 'FAIL expected=%s got=%s: %s\n' "$1" "$got" "$5"; fi
+}
+
+stub deny main 1 "" "gh pr merge 5 --merge"
+stub deny stg 1 "" "gh pr merge 5 --merge -R o/r"
+stub deny main 1 "" "cd /tmp && gh pr merge 5 --merge"
+stub deny main 1 "" "git fetch; gh pr merge 5 --merge 2>&1 | tail -1"
+stub deny main 1 "" "gh api -X PUT repos/o/r/pulls/5/merge -f merge_method=merge"
+stub none main "" "" "gh pr merge 5 --merge"
+stub none dev 1 "" "gh pr merge 5 --merge --auto"
+stub ask main 1 "" "for p in 1 2; do gh pr merge \$p --merge; done"
+stub ask main 1 "" "for r in a b; do gh pr merge 5 -R o/\$r --merge; done"
+stub ask main 1 1 "gh api -X PUT repos/o/r/pulls/5/merge"
+stub ask main 1 "" "gh api graphql -f query='mutation { mergePullRequest(input: {pullRequestId: \"x\"}) { clientMutationId } }'"
+stub ask main 1 "" "gh api graphql -f query='mutation { enablePullRequestAutoMerge(input: {pullRequestId: \"x\"}) { clientMutationId } }'"
+stub none main 1 "" "gh pr view 5 --json state"
+stub none main 1 "" "echo merge requests are fine"
+
 echo "pass=$pass fail=$fail"
 [ "$fail" -eq 0 ]

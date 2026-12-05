@@ -56,9 +56,8 @@
           {
             "type": "command",
             "command": "bash $HOME/.claude/hooks/guard_branch_scoped_git.sh",
-            "if": "Bash(gh pr merge*)",
             "timeout": 15,
-            "statusMessage": "Verificando destino del PR..."
+            "statusMessage": "Verificando merges hacia stg o main..."
           },
           {
             "type": "command",
