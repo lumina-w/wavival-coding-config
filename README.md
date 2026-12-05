@@ -107,8 +107,9 @@ are excluded from all of it. It covers:
 ### `claude/hooks/guard_branch_scoped_git.sh`: branch guard
 
 `PreToolUse` hook on `Bash`, registered three times in `settings.json`: for
-`git *` commands (10 s timeout), `gh pr merge*` (15 s) and `gh pr create*`
-(10 s). Needs `jq` and `git`; the `gh pr` rules also use `gh`. It applies in
+`git *` commands (10 s timeout), every `Bash` command with no `if` filter
+(15 s, so a merge inside a loop, a subshell or after `cd x &&` is still
+seen) and `gh pr create*` (10 s). Needs `jq` and `git`; the `gh pr` rules also use `gh`. It applies in
 every repo, including the ones with dev-standards installed.
 
 A **flow repo** has a `dev` or `stg` branch (`dev -> stg -> main`); a
@@ -128,12 +129,13 @@ rules:
 | New branch that does not start from `dev`, only in repos that have a `dev` branch | ask |
 | `git commit` while other worktrees exist | ask, listing them |
 | `gh pr create --base main` from any head but `stg`, or `--base stg` from any head but `dev`, in a flow repo | deny |
-| `gh pr merge` into `stg`, or into `main` of a flow repo (base and branches looked up on GitHub) | deny |
-| `gh pr merge` whose base or repo kind cannot be looked up | ask |
+| A merge into `stg`, or into `main` of a flow repo, by any path: `gh pr merge` anywhere in the command, or `gh api .../pulls/N/merge` (base and branches looked up on GitHub) | deny |
+| A merge whose base or repo kind cannot be looked up: a variable PR or repo (`gh pr merge $p` in a loop), a failed lookup, or the GraphQL `mergePullRequest` / `enablePullRequestAutoMerge` mutations | ask |
 
 A `gh pr merge` into `main` of a main-only repo passes: Claude may merge
 there. `git push`, `git merge` and `gh pr` arguments are read only up to the
-first `;`, `&` or `|`, so a chained command does not count as part of them.
+first `;`, `&` or `|`, so a chained command does not count as part of them;
+every `gh pr merge` in a command is checked on its own.
 
 "ask" means Claude Code shows a confirmation prompt with the reason; "deny"
 blocks the command. The reasons are written in Spanish, the chat language.

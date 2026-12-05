@@ -286,51 +286,80 @@ if [[ $flat =~ $ghc_re ]]; then
   fi
 fi
 
-# 11. gh pr merge: the base is not on the command line, so ask GitHub for the
-#     PR's base and whether its repo has dev or stg. If that lookup fails, ask
-#     instead of letting the merge through.
-gh_re='(^|[;&|]|&&|\|\|)[[:space:]]*gh[[:space:]]+pr[[:space:]]+merge([[:space:]]+(.*))?$'
-if [[ $flat =~ $gh_re ]]; then
-  ghargs="${BASH_REMATCH[3]:-}"
-  ghargs="${ghargs%%[;&|]*}"
-  read -r -a gtoks <<<"$ghargs"
-  target=""
-  repo_flag=()
-  skip_next=0
-  for i in "${!gtoks[@]}"; do
-    t="${gtoks[$i]}"
-    if [ "$skip_next" = 1 ]; then skip_next=0; continue; fi
-    case "$t" in
-      -R|--repo) repo_flag=(-R "${gtoks[$((i+1))]:-}"); skip_next=1; continue ;;
-      --repo=*) repo_flag=(-R "${t#--repo=}"); continue ;;
-      -t|--subject|-b|--body|-F|--body-file|-A|--author-email|--match-head-commit) skip_next=1; continue ;;
-      -*) continue ;;
-    esac
-    [ -z "$target" ] && target="$t"
+# 11. Merging a PR, by any path: `gh pr merge` anywhere in the command (also
+#     inside a loop, a subshell or after `cd x &&`), `gh api .../pulls/N/merge`,
+#     or the GraphQL mutations mergePullRequest / enablePullRequestAutoMerge.
+#     Only the owner merges into stg or main of a dev -> stg -> main repo, so
+#     a merge whose base is stg or main of such a repo is denied, and a merge
+#     whose base cannot be resolved (a variable target, a failed lookup, a
+#     GraphQL call) is never let through silently. This hook is registered
+#     with no `if` filter so a command that does not start with `gh` still
+#     reaches it.
+
+# deny_if_protected <base> <owner/repo>: deny when the base is stg, or main of
+# a repo with dev or stg; ask when the repo cannot be checked.
+deny_if_protected() {
+  local base="$1" nwo="$2" has_flow="" b code
+  protected_ref "$base" || return 0
+  for b in dev stg; do
+    code=$(timeout 10 gh api "repos/$nwo/branches/$b" --silent >/dev/null 2>&1; echo $?)
+    [ "$code" = 0 ] && has_flow=1
   done
-  info=$( (cd "$cwd" 2>/dev/null && timeout 10 gh pr view ${target:+"$target"} "${repo_flag[@]}" --json baseRefName,url -q '.baseRefName + " " + .url') 2>/dev/null )
-  base="${info%% *}"
-  url="${info#* }"
-  if [ -z "$info" ] || [ -z "$base" ]; then
-    ask "gh pr merge: no pude consultar en GitHub el destino del PR. Confirma que no va a main ni a stg de un repo con flujo dev -> stg -> main."
+  if [ -z "$has_flow" ] && ! timeout 10 gh api "repos/$nwo" --silent >/dev/null 2>&1; then
+    ask "Merge hacia '$base': no pude verificar si $nwo tiene flujo dev -> stg -> main. Confirma antes de mergear."
   fi
-  if protected_ref "$base"; then
-    nwo=$(sed -E 's#https://github.com/([^/]+/[^/]+)/pull/.*#\1#' <<<"$url")
-    has_flow=""
-    for b in dev stg; do
-      code=$(timeout 10 gh api "repos/$nwo/branches/$b" --silent >/dev/null 2>&1; echo $?)
-      if [ "$code" = 0 ]; then has_flow=1; fi
+  if [ -n "$has_flow" ] || [ "$base" = "stg" ] || [ "$base" = "refs/heads/stg" ]; then
+    deny "Merge hacia '$base' en $nwo, que sigue el flujo dev -> stg -> main: solo la usuaria mergea a stg o main, a mano y sin auto-merge. Ningun agente puede hacerlo."
+  fi
+}
+
+if [[ $flat =~ mergePullRequest|enablePullRequestAutoMerge ]]; then
+  ask "Mutacion GraphQL de merge o auto-merge: no puedo verificar el destino. Solo la usuaria mergea a stg o main; confirma que no es el caso."
+fi
+
+api_re='repos/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/pulls/([^/[:space:]]+)/merge'
+if [[ $flat =~ gh[[:space:]]+api ]] && [[ $flat =~ $api_re ]]; then
+  nwo="${BASH_REMATCH[1]}"
+  num="${BASH_REMATCH[2]}"
+  case "$num$nwo" in
+    *'$'*|*'`'*) ask "gh api .../pulls/$num/merge con valores variables: no puedo verificar el destino. Solo la usuaria mergea a stg o main." ;;
+  esac
+  base=$(timeout 10 gh api "repos/$nwo/pulls/$num" --jq .base.ref 2>/dev/null)
+  [ -z "$base" ] && ask "gh api .../pulls/$num/merge: no pude consultar en GitHub el destino del PR. Confirma que no va a main ni a stg de un repo con flujo dev -> stg -> main."
+  deny_if_protected "$base" "$nwo"
+fi
+
+if [[ $flat =~ gh[[:space:]]+pr[[:space:]]+merge ]]; then
+  # Every occurrence, each cut at the next shell separator.
+  while IFS= read -r occ; do
+    ghargs="${occ#*merge}"
+    read -r -a gtoks <<<"$ghargs"
+    target=""
+    repo_flag=()
+    skip_next=0
+    for i in "${!gtoks[@]}"; do
+      t="${gtoks[$i]}"
+      if [ "$skip_next" = 1 ]; then skip_next=0; continue; fi
+      case "$t" in
+        -R|--repo) repo_flag=(-R "${gtoks[$((i+1))]:-}"); skip_next=1; continue ;;
+        --repo=*) repo_flag=(-R "${t#--repo=}"); continue ;;
+        -t|--subject|-b|--body|-F|--body-file|-A|--author-email|--match-head-commit) skip_next=1; continue ;;
+        -*) continue ;;
+      esac
+      [ -z "$target" ] && target="$t"
     done
-    if [ -z "$has_flow" ]; then
-      # Distinguish "branch missing" from "API failed": the repo itself must answer.
-      if ! timeout 10 gh api "repos/$nwo" --silent >/dev/null 2>&1; then
-        ask "gh pr merge hacia '$base': no pude verificar si $nwo tiene flujo dev -> stg -> main. Confirma antes de mergear."
-      fi
+    case "$target ${repo_flag[*]:-}" in
+      *'$'*|*'`'*) ask "gh pr merge con PR o repo variable ($target ${repo_flag[*]:-}): no puedo verificar cada destino. Solo la usuaria mergea a stg o main; confirma que ninguno va ahi." ;;
+    esac
+    info=$( (cd "$cwd" 2>/dev/null && timeout 10 gh pr view ${target:+"$target"} "${repo_flag[@]}" --json baseRefName,url -q '.baseRefName + " " + .url') 2>/dev/null )
+    base="${info%% *}"
+    url="${info#* }"
+    if [ -z "$info" ] || [ -z "$base" ]; then
+      ask "gh pr merge: no pude consultar en GitHub el destino del PR. Confirma que no va a main ni a stg de un repo con flujo dev -> stg -> main."
     fi
-    if [ -n "$has_flow" ] || [ "$base" = "stg" ] || [ "$base" = "refs/heads/stg" ]; then
-      deny "gh pr merge hacia '$base' en $nwo, que sigue el flujo dev -> stg -> main: solo la usuaria mergea a stg o main, a mano y sin auto-merge."
-    fi
-  fi
+    nwo=$(sed -E 's#https://github.com/([^/]+/[^/]+)/pull/.*#\1#' <<<"$url")
+    deny_if_protected "$base" "$nwo"
+  done < <(grep -oE 'gh[[:space:]]+pr[[:space:]]+merge[^;&|)]*' <<<"$flat")
 fi
 
 exit 0
