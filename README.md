@@ -21,16 +21,13 @@ machine, whatever its owner or branching model.
 
 What is still here and does know about `dev -> stg -> main`, and why:
 
-- `claude/hooks/guard_branch_scoped_git.sh` keeps a copy of the branch rules
-  (no push or merge into `main`/`stg`, new branches from `dev`). It is the
-  fallback for repos that do not have dev-standards yet, and it steps aside in
-  repos that do (see [The branch guard and dev-standards](#the-branch-guard-and-dev-standards)).
-- `claude/CLAUDE.md` has a "Git: dev/stg/main flow (repos that use it)"
-  section that describes that same fallback to the model.
-
-Both are transitional: once every repo on this flow has dev-standards
-installed, the flow-specific rules can be removed from here and this repo
-becomes fully agnostic to it.
+- `claude/hooks/guard_branch_scoped_git.sh` enforces the owner's merge
+  policy in every repo, dev-standards or not: no push or merge into
+  `main`/`stg`, PRs into `main` only from `stg`, and only the owner merges
+  into `stg` and `main` of a flow repo. dev-standards' own hooks still run
+  next to it in the repos that install them.
+- `claude/CLAUDE.md` has the "Git: dev/stg/main flow" and "Git: main-only
+  repos" sections that describe the same policy to the model.
 
 ## Name and location
 
@@ -101,17 +98,14 @@ are excluded from all of it. It covers:
 
 ### `claude/hooks/guard_branch_scoped_git.sh`: branch guard
 
-`PreToolUse` hook on `Bash`, registered twice in `settings.json`: for
-`git *` commands (10 s timeout) and for `gh pr merge*` (15 s timeout). Needs
-`jq` and `git`; the `gh pr merge` rule also uses `gh`.
+`PreToolUse` hook on `Bash`, registered three times in `settings.json`: for
+`git *` commands (10 s timeout), `gh pr merge*` (15 s) and `gh pr create*`
+(10 s). Needs `jq` and `git`; the `gh pr` rules also use `gh`. It applies in
+every repo, including the ones with dev-standards installed.
 
-It first decides whether to act at all:
-
-1. Repo with dev-standards installed: exits at once, checks nothing (see the
-   next section).
-2. Repo under `~/Projects/fluidattacks/`: exits, out of scope.
-
-Otherwise it applies these rules to the command:
+A **flow repo** has a `dev` or `stg` branch (`dev -> stg -> main`); a
+**main-only repo** has neither, and `main` is its integration branch. The
+rules:
 
 | Rule | Decision |
 |---|---|
@@ -125,46 +119,19 @@ Otherwise it applies these rules to the command:
 | New branch (`checkout -b`, `switch -c`, `branch <name>`, `worktree add -b`) while other worktrees exist | ask, listing them |
 | New branch that does not start from `dev`, only in repos that have a `dev` branch | ask |
 | `git commit` while other worktrees exist | ask, listing them |
-| `gh pr merge` whose PR base is `main` or `stg` (looked up with `gh pr view`; if the lookup fails, this rule does not fire) | deny |
+| `gh pr create --base main` from any head but `stg`, or `--base stg` from any head but `dev`, in a flow repo | deny |
+| `gh pr merge` into `stg`, or into `main` of a flow repo (base and branches looked up on GitHub) | deny |
+| `gh pr merge` whose base or repo kind cannot be looked up | ask |
+
+A `gh pr merge` into `main` of a main-only repo passes: Claude may merge
+there. `git push`, `git merge` and `gh pr` arguments are read only up to the
+first `;`, `&` or `|`, so a chained command does not count as part of them.
 
 "ask" means Claude Code shows a confirmation prompt with the reason; "deny"
 blocks the command. The reasons are written in Spanish, the chat language.
 
-### The branch guard and dev-standards
-
-The guard does nothing in a repo that has dev-standards installed. It checks,
-from the root of the repo the command runs in (`git rev-parse
---show-toplevel` on the hook's `cwd`):
-
-- `node_modules/@lumina-w/dev-standards/` exists (the package is installed), or
-- `claude-hooks/` exists at the repo root (the dev-standards repo itself).
-
-If either is true, the hook exits with no output and Claude Code's normal
-permission flow applies. If neither is true (or the directory is not a git
-repo), it behaves exactly as before.
-
-Why: dev-standards carries the same kind of rules for those repos, in two
-layers (native git hooks, and Claude Code adapters that call them). Running
-this global copy on top would mean two sources of truth for the same git
-rules, and they already differ. For example, dev-standards allows a
-`git push origin dev:stg` (the promotion chain), while this guard denies any
-push to `stg`. In a repo with dev-standards, the repo's rules win.
-
-The same reasoning retired the other two global hooks,
-`guard_protected_commit.sh` and `guard_merge_confirmation.sh`: dev-standards
-replaces them, so they were removed from this repo entirely. This guard is
-kept, with the early exit, because most repos do not have dev-standards yet.
-
-Things to know:
-
-- The check looks for the installed package, not for its Claude Code layer.
-  dev-standards' `setup.sh` links its adapters into `.claude/hooks/`, but
-  registering them in `.claude/settings.json` is a manual step. In a repo where
-  that step was skipped, only dev-standards' native git hooks (commit, push,
-  merge) apply; nothing asks before `git stash`, `checkout` or `reset`.
-- `node_modules/` must exist in the directory where the command runs. A fresh
-  clone or a new worktree without `npm install` gets the global guard until the
-  package is installed.
+Tests: `bash claude/hooks/tests/test_guard_branch_scoped_git.sh` feeds the
+hook payloads against a throwaway repo; nothing is pushed or merged.
 
 ### `claude/hooks/docs_sync_reminder.py`: docs reminder
 
@@ -309,7 +276,7 @@ when `settings.json` changed or a skill was added.
 
 - `git push *`, `git config *` and `git merge *` are allowed in
   `settings.json`. The real barrier is the hooks: `guard_branch_scoped_git.sh`
-  here and, in each repo that has it, the ones `@lumina-w/dev-standards`
-  installs. Do not restore `settings.json` without the hooks; `restore.sh`
+  here, in every repo, plus the ones `@lumina-w/dev-standards` installs in
+  each repo that has it. Do not restore `settings.json` without the hooks; `restore.sh`
   installs both together.
 - The hooks need `jq`, `git` and `python3` on the `PATH`.

@@ -22,9 +22,9 @@ description of each piece.
 - Not the owner of the `dev -> stg -> main` convention of the Lúmina W product
   repos. That belongs to `@lumina-w/dev-standards`, installed in each product
   repo. Do not add new flow-specific rules here; add them to dev-standards.
-- The only flow-specific pieces left are the fallback rules in
-  `claude/hooks/guard_branch_scoped_git.sh` and the matching section of
-  `claude/CLAUDE.md`, for repos that do not have dev-standards yet.
+- The exception is the owner's merge policy, which applies in every repo:
+  `claude/hooks/guard_branch_scoped_git.sh` and the matching sections of
+  `claude/CLAUDE.md`.
 - Not CI: shared GitHub Actions workflows live in `lumina-w/agents`.
 
 ## Rules for changes
@@ -49,16 +49,15 @@ description of each piece.
 
 ## The branch guard
 
-`claude/hooks/guard_branch_scoped_git.sh` exits without checking anything when
-the repo the command runs in has `node_modules/@lumina-w/dev-standards/` or a
-`claude-hooks/` folder at its root. Keep that check first, before any rule:
-in those repos the package's own hooks are the single source of truth for the
-git rules. Everywhere else the guard asks or denies as documented in the
-README.
+`claude/hooks/guard_branch_scoped_git.sh` runs in every repo, including the
+ones with dev-standards installed (decided by the owner on 2026-12-05, so the
+merge policy holds everywhere). It asks or denies as documented in the
+README. The live copy in `~/.claude/hooks/` and this one must stay identical.
 
 ## Verifying a change
 
-There is no test suite or CI. Before opening a PR, run what applies:
+There is no CI. The branch guard has a test script (below). Before opening a
+PR, run what applies:
 
 ```bash
 bash -n claude/hooks/guard_branch_scoped_git.sh restore.sh sync-settings.sh
@@ -72,7 +71,5 @@ printf '{"tool_input":{"command":"git stash"},"cwd":"%s"}' "$PWD" | bash claude/
 HOME="$(mktemp -d)" ./restore.sh --dry-run
 ```
 
-For a hook change, check at least: a repo without dev-standards (the rule
-fires), a repo with `node_modules/@lumina-w/dev-standards/` (silent), and a
-directory that is not a git repo (rules fire as before). Put the results in
-the PR's test plan.
+For a hook change, run `bash claude/hooks/tests/test_guard_branch_scoped_git.sh`
+and add a case for the new behavior. Put the results in the PR's test plan.
