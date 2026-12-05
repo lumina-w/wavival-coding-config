@@ -145,6 +145,16 @@
             "statusMessage": "Cleaning merged branches..."
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash $HOME/.claude/hooks/update_config.sh",
+            "timeout": 40,
+            "statusMessage": "Updating wavival-coding-config..."
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [

@@ -7,6 +7,9 @@
 !restore.sh
 !sync-settings.sh
 !check-instructions.sh
+!.commitlintrc.json
+!.github/
+!.github/**
 
 !claude/
 !claude/CLAUDE.md

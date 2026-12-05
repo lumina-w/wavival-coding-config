@@ -1,0 +1,29 @@
+# Arms merge-commit auto-merge on every ready PR into main from a branch of
+# this repo. GitHub merges it once the required checks of main pass, and the
+# repo setting "Automatically delete head branches" removes the branch.
+name: Auto-merge
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, ready_for_review, synchronize]
+
+permissions: {}
+
+jobs:
+  enable:
+    if: >-
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, build, lumina-w]
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Enable auto-merge
+        run: gh pr merge "$PR_NUMBER" --auto --merge

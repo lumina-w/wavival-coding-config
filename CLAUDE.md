@@ -26,7 +26,10 @@ description of each piece.
 - The exception is the owner's merge policy, which applies in every repo:
   `claude/hooks/guard_branch_scoped_git.sh` and the matching sections of
   `claude/CLAUDE.md`.
-- Not CI: shared GitHub Actions workflows live in `lumina-w/agents`.
+- Not the owner of shared CI: this repo calls the organization's shared
+  workflows from `lumina-w/engineering-standards` and only keeps its own
+  `verify` job, auto-merge and the daily sync (README, "CI, auto-merge and
+  the daily sync").
 - Not the source of the global instructions. `claude/CLAUDE.md` is a
   byte-for-byte copy of the text below the marker line of
   `docs/claude-instructions.md` in `lumina-w/engineering-standards`. Change it
@@ -40,6 +43,8 @@ description of each piece.
   the docs reminder) and the `docs-sync` skill text.
 - No em dashes anywhere.
 - One branch and one PR per task, against `main`. Never push to `main`.
+  Every PR auto-merges with a merge commit once the required checks pass, and
+  its branch is deleted.
 - Commits: Conventional Commits, `<type>(<scope>): <description>`, scope
   mandatory (`config` for configuration, `docs` for documentation).
 - `.gitignore` is a whitelist. A new tracked file needs its own `!path` line,
@@ -61,8 +66,8 @@ README. The live copy in `~/.claude/hooks/` and this one must stay identical.
 
 ## Verifying a change
 
-There is no CI. The branch guard has a test script (below). Before opening a
-PR, run what applies:
+CI (`.github/workflows/ci.yml`) runs all of this on every PR; run it locally
+first:
 
 ```bash
 bash -n claude/hooks/guard_branch_scoped_git.sh restore.sh sync-settings.sh

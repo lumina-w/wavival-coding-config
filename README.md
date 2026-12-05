@@ -14,8 +14,9 @@ machine, whatever its owner or branching model.
   repos belong to [`@lumina-w/dev-standards`](https://github.com/lumina-w/dev-standards),
   installed inside each product repo. This repo does not own those rules and
   is not the place to change them.
-- **Not CI.** Nothing here runs in GitHub Actions. The shared workflows of the
-  organization live in [`lumina-w/agents`](https://github.com/lumina-w/agents).
+- **Not the shared CI.** The organization's shared workflows live in
+  [`lumina-w/engineering-standards`](https://github.com/lumina-w/engineering-standards);
+  this repo only calls them (see [CI, auto-merge and the daily sync](#ci-auto-merge-and-the-daily-sync)).
 - **Not a credential store.** No tokens, OAuth files, history or
   machine-specific approvals are tracked (see [What is left out](#what-is-left-out-on-purpose-and-why)).
 
@@ -51,12 +52,14 @@ One convention, used everywhere: **the repo is cloned to
 | Path in this repo | Restored to | How |
 |---|---|---|
 | `claude/CLAUDE.md` | `~/.claude/CLAUDE.md` | symlink |
-| `claude/hooks/` (8 hooks, `lib/`, `tests/`) | `~/.claude/hooks/` | symlink (whole directory) |
+| `claude/hooks/` (9 hooks, `lib/`, `tests/`) | `~/.claude/hooks/` | symlink (whole directory) |
 | `claude/skills/docs-sync/` | `~/.claude/skills/docs-sync/` | symlink (one per skill) |
 | `claude/settings.json` | `~/.claude/settings.json` | **copy, not a symlink** |
 | `restore.sh` | n/a | installs everything above |
 | `sync-settings.sh` | n/a | diffs the live `settings.json` against the copy here |
-| `check-instructions.sh` | n/a | checks `claude/CLAUDE.md` against the copy in engineering-standards |
+| `check-instructions.sh` | n/a | checks `claude/CLAUDE.md` against the copy in engineering-standards, or updates it |
+| `.github/workflows/` | n/a | CI, auto-merge and the daily instructions sync (see [CI, auto-merge and the daily sync](#ci-auto-merge-and-the-daily-sync)) |
+| `.commitlintrc.json` | n/a | commitlint config for the shared commit and PR title checks |
 | `CLAUDE.md` (repo root) | n/a | instructions for working on this repo, not restored |
 
 `.gitignore` is a whitelist: everything not listed in it is ignored, and
@@ -153,6 +156,17 @@ its exact rules.
 | `guard_no_emdash.sh` | a commit whose added lines or message contain an em dash (`lib/emdash.py`) |
 | `guard_push_collision.sh` | a push whose branch conflicts with the default branch or the remote, after a `git fetch --all --prune` |
 
+### `claude/hooks/update_config.sh`: keeps this clone on the latest main
+
+`SessionStart` hook (40 s timeout). At most once every 12 hours (stamp in the
+clone's git dir) it runs `git pull --ff-only origin main` on this clone, so
+what the daily sync and other PRs merge reaches `~/.claude` through the
+symlinks. It only acts when the clone is on `main` with no uncommitted
+changes; otherwise it says why on stderr and leaves it alone. When
+`claude/settings.json` changed it says so, because that file is a copy and
+needs `restore.sh`. `--force` skips the throttle; `CLAUDE_CONFIG_UPDATE=0`
+disables it.
+
 ### `claude/hooks/cleanup_merged_branches.py`: merged branch cleanup
 
 Deletes local branches, remote branches and worktrees whose work is already
@@ -210,7 +224,8 @@ and QA agents read in CI: a short CI preamble, a marker line, then a
 byte-for-byte copy of `claude/CLAUDE.md`. This script fetches that file from
 `main` with `gh` (or reads a local path given as the first argument) and
 compares the part below the marker with `claude/CLAUDE.md`. Exit status: 0
-identical, 1 different (diff printed), 2 error. A rule changes in
+identical, 1 different (diff printed), 2 error. With `--update` as the first
+argument it overwrites `claude/CLAUDE.md` with the standards text instead. A rule changes in
 engineering-standards first and is then copied here, so the agents in CI and
 every local session follow the same text.
 
@@ -302,6 +317,37 @@ To see what changed on this machine before committing:
 To adopt a change, edit `claude/settings.json` by hand, then review
 `git diff`.
 
+## CI, auto-merge and the daily sync
+
+All three workflows run on the organization's self-hosted build runner
+(`[self-hosted, build, lumina-w]`, runner group `lumina-w-build`): this repo
+is private and hosted minutes are not available to private repos, as the
+runner standard of engineering-standards prescribes.
+
+- `ci.yml`, on every PR into `main` and every push to it:
+  - `verify`: syntax of every script, `settings.json` and
+    `.commitlintrc.json`, every test in `claude/hooks/tests/`, a
+    `restore.sh --dry-run` into a throwaway home, and
+    `check-instructions.sh` against engineering-standards `main`.
+  - `pr-title`, `commitlint` and `gitleaks`: the organization's shared
+    workflows from engineering-standards, pinned to a commit of its `main`
+    until a release tag contains them; commitlint extends
+    `@lumina-w/dev-standards/commitlint` at `v0.10.0`.
+- `automerge.yml` arms merge-commit auto-merge on every ready PR into `main`
+  from a branch of this repo. GitHub merges it when the required checks pass,
+  and the repo setting "Automatically delete head branches" deletes the branch.
+  Only merge commits are allowed.
+- `sync-instructions.yml`, daily at 06:00 Bogota time (and on demand): when
+  `claude/CLAUDE.md` differs from the standards text, it runs
+  `check-instructions.sh --update`, pushes the result to
+  `chore/sync-global-instructions` and opens a PR, which auto-merge merges
+  once CI passes. The `lumina-w-release` GitHub App pushes and opens it (org
+  variable `RELEASE_APP_CLIENT_ID`, secret `RELEASE_APP_PRIVATE_KEY`): a PR
+  opened with the workflow's own token would not start CI.
+
+Required checks of `main` (branch protection): `verify`, the PR title check,
+`commitlint` and `gitleaks`.
+
 ## Keeping the rest up to date
 
 To change a global instruction, change `docs/claude-instructions.md` in
@@ -318,9 +364,10 @@ whitelist if needed, and re-run `restore.sh`.
 ## Versioning
 
 There are no tags or releases. `main` is the only version, and every change
-reaches it through a reviewed PR, never a direct push. A machine is up to date
-when its clone is on the latest `main` (`git pull`), plus a `restore.sh` run
-when `settings.json` changed or a skill was added.
+reaches it through a PR that auto-merges once CI passes, never a direct push.
+A machine is up to date when its clone is on the latest `main`, which
+`update_config.sh` does on its own, plus a `restore.sh` run when
+`settings.json` changed or a skill was added.
 
 ## Things to know
 
