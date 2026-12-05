@@ -51,11 +51,12 @@ One convention, used everywhere: **the repo is cloned to
 | Path in this repo | Restored to | How |
 |---|---|---|
 | `claude/CLAUDE.md` | `~/.claude/CLAUDE.md` | symlink |
-| `claude/hooks/` (2 scripts) | `~/.claude/hooks/` | symlink (whole directory) |
+| `claude/hooks/` (8 hooks, `lib/`, `tests/`) | `~/.claude/hooks/` | symlink (whole directory) |
 | `claude/skills/docs-sync/` | `~/.claude/skills/docs-sync/` | symlink (one per skill) |
 | `claude/settings.json` | `~/.claude/settings.json` | **copy, not a symlink** |
 | `restore.sh` | n/a | installs everything above |
 | `sync-settings.sh` | n/a | diffs the live `settings.json` against the copy here |
+| `check-instructions.sh` | n/a | checks `claude/CLAUDE.md` against the copy in engineering-standards |
 | `CLAUDE.md` (repo root) | n/a | instructions for working on this repo, not restored |
 
 `.gitignore` is a whitelist: everything not listed in it is ignored, and
@@ -89,8 +90,12 @@ are excluded from all of it. It covers:
 - `permissions.allow`: generic rules only. Everything tied to a project, an
   employer, a machine, an email or a credential was pruned before it was
   versioned; Claude Code asks again when it needs a rule that is not here.
-- `hooks`: registers the two hooks below (`PreToolUse` on `Bash` for the
-  branch guard, `Stop` for the docs reminder).
+- `hooks`: registers every hook below. `PreToolUse` on `Bash` for the
+  guards, `Stop` for the docs reminder, and `SessionStart`,
+  `UserPromptSubmit` and `PostToolUse` (after `gh pr merge`) for the merged
+  branch cleanup. Project-specific hooks (such as a `SessionStart` that pulls
+  one project's docs) stay out of this copy; register them in that project's
+  own `.claude/settings.json`.
 - `enabledPlugins`: the plugins to reinstall on a new machine.
 - `model`, `theme`, notification flags and `autoMode`.
 - `autoMode.environment` still lists the `.env` paths and the trusted repo of
@@ -133,6 +138,34 @@ blocks the command. The reasons are written in Spanish, the chat language.
 Tests: `bash claude/hooks/tests/test_guard_branch_scoped_git.sh` feeds the
 hook payloads against a throwaway repo; nothing is pushed or merged.
 
+### The other guards (`PreToolUse` on `Bash`)
+
+Each one reads the command Claude Code is about to run (chained commands,
+`bash -c`, `git -C`, `cd` and quoting are resolved by `lib/invocations.py`)
+and denies it with a reason in Spanish. The header of each script documents
+its exact rules.
+
+| Hook | Denies |
+|---|---|
+| `guard_commit_format.sh` | a `git commit -m` whose message is not Conventional Commits with a mandatory scope (format in `lib/commit_subject.sh`) |
+| `guard_branch_name_format.sh` | creating or renaming a branch to a name that is not `<type>/<kebab-case>` (`feature`, `fix`, `chore`, `refactor`, `docs`, `test`, `security`) |
+| `guard_no_claude_branch_push.sh` | any push to a `claude/*` branch |
+| `guard_no_emdash.sh` | a commit whose added lines or message contain an em dash (`lib/emdash.py`) |
+| `guard_push_collision.sh` | a push whose branch conflicts with the default branch or the remote, after a `git fetch --all --prune` |
+
+### `claude/hooks/cleanup_merged_branches.py`: merged branch cleanup
+
+Deletes local branches, remote branches and worktrees whose work is already
+merged into the integration branch (`dev`, or the default branch). Runs on
+`SessionStart` and `UserPromptSubmit` (at most once every 12 hours per repo)
+and right after `gh pr merge`. Never deletes unmerged work, dirty or locked
+worktrees, or protected branches. Manual run and options are in its header.
+
+### `claude/hooks/tests/`
+
+One script per hook, each run with `bash`. They feed payloads to the hook
+against throwaway repos; nothing reaches a real remote.
+
 ### `claude/hooks/docs_sync_reminder.py`: docs reminder
 
 `Stop` hook (15 s timeout). At the end of a turn it reads the session
@@ -168,6 +201,18 @@ It never overwrites. Anything already at a destination is moved to
 layout. Links that already point at this repo, and a `settings.json` that is
 already identical, are left alone, so re-running it is safe. `--dry-run`
 (`-n`) prints what it would do and touches nothing.
+
+### `check-instructions.sh`
+
+Read-only. `lumina-w/engineering-standards` keeps the same global
+instructions in `docs/claude-instructions.md`, which the `lumina-w/agents` dev
+and QA agents read in CI: a short CI preamble, a marker line, then a
+byte-for-byte copy of `claude/CLAUDE.md`. This script fetches that file from
+`main` with `gh` (or reads a local path given as the first argument) and
+compares the part below the marker with `claude/CLAUDE.md`. Exit status: 0
+identical, 1 different (diff printed), 2 error. A rule changes in
+engineering-standards first and is then copied here, so the agents in CI and
+every local session follow the same text.
 
 ### `sync-settings.sh`
 
@@ -258,6 +303,11 @@ To adopt a change, edit `claude/settings.json` by hand, then review
 `git diff`.
 
 ## Keeping the rest up to date
+
+To change a global instruction, change `docs/claude-instructions.md` in
+engineering-standards (below the marker), copy the same text to
+`claude/CLAUDE.md` here, and run `./check-instructions.sh` before opening the
+PR.
 
 `CLAUDE.md`, `hooks/` and `skills/docs-sync/` are symlinks, so editing them in
 `~/.claude/` already edits this repo's working tree. Commit those edits on a

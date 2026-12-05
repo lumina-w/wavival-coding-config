@@ -68,6 +68,59 @@
             "statusMessage": "Verificando rama de origen del PR..."
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash $HOME/.claude/hooks/guard_commit_format.sh",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash $HOME/.claude/hooks/guard_branch_name_format.sh",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash $HOME/.claude/hooks/guard_no_claude_branch_push.sh",
+            "if": "Bash(git *)",
+            "timeout": 10,
+            "statusMessage": "Checking push destination..."
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash $HOME/.claude/hooks/guard_no_emdash.sh",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash $HOME/.claude/hooks/guard_push_collision.sh",
+            "timeout": 60,
+            "statusMessage": "Checking push for collisions..."
+          }
+        ]
       }
     ],
     "Stop": [
@@ -78,6 +131,43 @@
             "command": "python3 $HOME/.claude/hooks/docs_sync_reminder.py",
             "timeout": 15,
             "statusMessage": "Verificando docs del repo..."
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 $HOME/.claude/hooks/cleanup_merged_branches.py --hook",
+            "timeout": 120,
+            "statusMessage": "Cleaning merged branches..."
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 $HOME/.claude/hooks/cleanup_merged_branches.py --hook",
+            "timeout": 120
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 $HOME/.claude/hooks/cleanup_merged_branches.py --hook",
+            "if": "Bash(gh pr merge*)",
+            "timeout": 120,
+            "statusMessage": "Cleaning merged branches..."
           }
         ]
       }

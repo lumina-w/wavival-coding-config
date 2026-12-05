@@ -8,8 +8,9 @@ description of each piece.
 ## What this repo is
 
 - The versioned copy of wavival's user-level Claude Code configuration:
-  `claude/CLAUDE.md`, `claude/settings.json`, two hooks in `claude/hooks/` and
-  the `docs-sync` skill in `claude/skills/`.
+  `claude/CLAUDE.md`, `claude/settings.json`, the global hooks in
+  `claude/hooks/` (with `lib/` and `tests/`) and the `docs-sync` skill in
+  `claude/skills/`.
 - `restore.sh` installs it into `~/.claude/` (symlinks, plus a copy of
   `settings.json`); `sync-settings.sh` diffs the live `settings.json` against
   the copy here.
@@ -26,6 +27,10 @@ description of each piece.
   `claude/hooks/guard_branch_scoped_git.sh` and the matching sections of
   `claude/CLAUDE.md`.
 - Not CI: shared GitHub Actions workflows live in `lumina-w/agents`.
+- Not the source of the global instructions. `claude/CLAUDE.md` is a
+  byte-for-byte copy of the text below the marker line of
+  `docs/claude-instructions.md` in `lumina-w/engineering-standards`. Change it
+  there first, copy it here, and run `./check-instructions.sh`.
 
 ## Rules for changes
 
@@ -71,5 +76,6 @@ printf '{"tool_input":{"command":"git stash"},"cwd":"%s"}' "$PWD" | bash claude/
 HOME="$(mktemp -d)" ./restore.sh --dry-run
 ```
 
-For a hook change, run `bash claude/hooks/tests/test_guard_branch_scoped_git.sh`
-and add a case for the new behavior. Put the results in the PR's test plan.
+For a hook change, run its script in `claude/hooks/tests/` and add a case
+for the new behavior. For a change to `claude/CLAUDE.md`, run
+`./check-instructions.sh`. Put the results in the PR's test plan.
