@@ -1,6 +1,6 @@
-# CI of this repo. The private repo runs on the lumina-w self-hosted build
-# runner (hosted minutes are not available to private repos), per the runner
-# standard of lumina-w/engineering-standards. The commit, PR title and secret
+# CI of this repo. The repo is public, so it runs on GitHub-hosted runners, as
+# the runner standard of lumina-w/engineering-standards prescribes for public
+# repos (self-hosted runners never take public repos). The commit, PR title and secret
 # checks are the organization's shared workflows, pinned to a commit of
 # engineering-standards main until a release tag contains them.
 name: CI
@@ -21,7 +21,7 @@ concurrency:
 jobs:
   verify:
     name: verify
-    runs-on: [self-hosted, build, lumina-w]
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
@@ -56,7 +56,7 @@ jobs:
       contents: read
     uses: lumina-w/engineering-standards/.github/workflows/shared-pr-title.yml@6425fdcecd2e58951f4f221521d5bf7ffa79cfca
     with:
-      runner-label: '["self-hosted", "build", "lumina-w"]'
+      runner-label: ubuntu-latest
       dev-standards-ref: v0.10.0
     secrets:
       DEV_STANDARDS_DEPLOY_KEY: ${{ secrets.DEV_STANDARDS_DEPLOY_KEY }}
@@ -67,7 +67,7 @@ jobs:
       pull-requests: read
     uses: lumina-w/engineering-standards/.github/workflows/shared-commitlint.yml@6425fdcecd2e58951f4f221521d5bf7ffa79cfca
     with:
-      runner-label: '["self-hosted", "build", "lumina-w"]'
+      runner-label: ubuntu-latest
       dev-standards-ref: v0.10.0
     secrets:
       DEV_STANDARDS_DEPLOY_KEY: ${{ secrets.DEV_STANDARDS_DEPLOY_KEY }}
@@ -78,6 +78,6 @@ jobs:
       pull-requests: read
     uses: lumina-w/engineering-standards/.github/workflows/shared-gitleaks.yml@6425fdcecd2e58951f4f221521d5bf7ffa79cfca
     with:
-      runner-label: '["self-hosted", "build", "lumina-w"]'
+      runner-label: ubuntu-latest
     secrets:
       GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}

@@ -319,10 +319,10 @@ To adopt a change, edit `claude/settings.json` by hand, then review
 
 ## CI, auto-merge and the daily sync
 
-All three workflows run on the organization's self-hosted build runner
-(`[self-hosted, build, lumina-w]`, runner group `lumina-w-build`): this repo
-is private and hosted minutes are not available to private repos, as the
-runner standard of engineering-standards prescribes.
+All three workflows run on GitHub-hosted runners (`ubuntu-latest`): the repo
+is public, and the runner standard of engineering-standards keeps
+self-hosted runners for private repos only. Fork pull requests from any
+outside contributor need approval before their workflows run.
 
 - `ci.yml`, on every PR into `main` and every push to it:
   - `verify`: syntax of every script, `settings.json` and
