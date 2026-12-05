@@ -2,8 +2,6 @@
 
 Default rules for every repo. A project's own `CLAUDE.md` always takes precedence over this file.
 
-**Scope exception:** none of this applies to repos under `~/Projects/fluidattacks/`, which follow their own conventions.
-
 ## Language
 
 - Reply to me in chat in Spanish.
@@ -19,6 +17,8 @@ The em-dash (U+2014) is banned **everywhere**: chat replies, code, comments, UI 
 
 - Get to the point. No filler, no obvious summaries of what you just did.
 - Do not list options you are not going to take. If there is a choice to make, give me your recommendation.
+- **Questions always go at the end of the message, never in the middle.** Structure every reply as two separate blocks: first one complete block with all the information, then one block with all the questions. Never interleave them.
+- **Never repeat** a question or a piece of information within the same message or across consecutive messages. Say each thing once.
 
 ## Code comments
 
@@ -34,6 +34,9 @@ Every task lives on its own branch and in its own PR. Mixing two tasks on one br
   - Only stay on the current branch if the new work continues the same task.
 - **New Claude session: assume a new task.** Before touching anything, get oriented (`git status`, `git log --oneline -5`, `git branch --show-current`, `gh pr status` if `gh` is available) and tell me in one line which branch you will work on and why. Inheriting the previous session's branch out of inertia is the classic mistake.
 - Format: `<type>/<short-kebab-case-description>`. Allowed types: `feature`, `fix`, `chore`, `refactor`, `docs`, `test`, `security`. If there is a ticket, it goes after the type: `fix/JIRA-123-broken-login`.
+- **ALWAYS follow this branch naming convention and the commit message convention below, in every repo, without exception.**
+- **NEVER name a branch `claude/*`** (or any `claude/` prefix, including auto-generated names from tools or cloud sessions). Rename it to the convention above before the first commit.
+- **Pushing to any `claude/*` branch is PROHIBITED.** If a branch with that prefix exists, do not push to it: create a correctly named branch from it and push that one instead.
 - Never commit while on the default branch, and never push directly to its remote ref. The default branch is only reached through a merge or a PR.
 - Force-pushing any branch that maps to `main`/`master` always requires my explicit confirmation.
 - If creating the branch is impossible (no git repo, restricted environment), carry on with what you can and tell me why you could not.
@@ -42,27 +45,36 @@ Every task lives on its own branch and in its own PR. Mixing two tasks on one br
 
 For repos that branch off a `dev` integration branch (branch names below are literal, not placeholders):
 
-- **Which rules apply.** In a repo with `@lumina-w/dev-standards` installed (`node_modules/@lumina-w/dev-standards/` or a `claude-hooks/` folder at its root), `~/.claude/hooks/guard_branch_scoped_git.sh` exits without checking anything: the repo's own dev-standards hooks and its `CLAUDE.md` define the git rules there, and they differ from the ones below (e.g. they allow pushing `dev` into `stg`). The hook behavior described in the rest of this section applies only in repos without dev-standards.
 - **Before creating a branch or worktree**, a hook (`~/.claude/hooks/guard_branch_scoped_git.sh`) always asks for confirmation when another worktree already exists in the repo, listing it. That guarantees the pause happens; it cannot judge whether the other worktree is actually a different task, that judgment is still on you when answering the prompt. Never keep working on an existing branch when the current objective differs from that branch's own task.
 - **Every new branch is created from `dev`**, never from `stg` or `main`. The same hook asks for confirmation when `git checkout -b`/`git switch -c`/`git branch`/`git worktree add -b` does not resolve to starting from `dev`, but only in repos where a `dev` branch actually exists; decide the start point correctly up front regardless.
-- **Merging or pushing directly to `main` or `stg` is a hard hook block**, denied outright with no instruction in a task prompt able to lift it; only a PR against `dev` is allowed. This covers `git merge`, `git push` and `gh pr merge` (the last one by querying the PR's actual base branch, so it works even though the destination is not in the command line). The one disclosed gap: if that `gh pr view` lookup fails (offline, `gh` missing, ambiguous PR), the `gh pr merge` check does not fire, the `git`-level block still does.
-- **Merge to `dev` is squash only.** Never a merge commit.
-- The full chain a change follows is `dev → stg → main`. Never open a PR that skips a stage or targets the wrong base; repos on this flow enforce it server-side too (e.g. `validate-pr-base.yml`), but do not rely on that as the only check.
+- **Pushing directly to `main` or `stg` is a hard hook block**, denied outright with no instruction in a task prompt able to lift it. So is `git merge` while standing on them.
+- **Only I merge into `stg` and `main`, by hand.** Never auto-merge into them and never run `gh pr merge` against them. The hook blocks `gh pr merge` into `stg` or `main` of a flow repo by querying the PR's actual base and the repo's branches; if that lookup fails (offline, `gh` missing, ambiguous PR) it asks instead of letting the merge through.
+- PRs into `dev` are merged by the repo's `automerge-dev.yml` once the required checks pass; do not merge them by hand.
+- **Every merge is a merge commit** (`gh pr merge --merge`, `--merge --auto`). Never squash, never rebase.
+- The full chain a change follows is `dev → stg → main`. A PR into `main` only comes from `stg`, and a PR into `stg` only from `dev`; the hook blocks `gh pr create` with any other head, and repos on this flow enforce it server-side too (`validate-pr-base.yml`), but do not rely on that as the only check.
+
+## Git: main-only repos
+
+A repo with neither a `dev` nor a `stg` branch (for example `engineering-standards`, `agents`, `w-ui`, `wavival-coding-config`) has `main` as its integration branch:
+
+- Branch from `main`, one PR per task, PR into `main`. Pushing directly to `main` is still blocked.
+- You may merge the PR yourself (`gh pr merge --merge`) or arm auto-merge (`--merge --auto`) once the checks you ran and the CI are green. No need to ask me first.
+- Check `git branch -r` for `origin/dev` or `origin/stg` before deciding which kind of repo you are in.
 
 ### Issue labels
 
-- `dev-ft-ready` — triggers the dev agent (GitHub Actions)
-- `testing-qa-ready` — triggers QA E2E (OpenClaw)
-- `testing-sec-ready` — triggers security SAST/DAST
+- `dev-ft-ready`: triggers the dev agent (GitHub Actions)
+- `testing-qa-ready`: triggers QA E2E (OpenClaw)
+- `testing-sec-ready`: triggers security SAST/DAST
 - `priority:critical` / `priority:high` / `priority:medium` / `priority:low`
 - `feature`, `bug`
 
 ### Issue templates (`.github/ISSUE_TEMPLATE/`)
 
-1. **Bug Report** (`labels: bug`) — Environment (dev/stg/prod), Steps to reproduce, Expected behavior, Actual behavior, Logs/screenshots (optional)
-2. **Feature / Task** (`labels: feature`, + `dev-ft-ready` when ready) — Description, Acceptance criteria, Technical notes (optional), Related module/repo
-3. **QA Test Request** (`labels: testing-qa-ready`) — Flow/module to validate, Environment (always stg), Expected result, Related issue/PR
-4. **Security Review Request** (`labels: testing-sec-ready`) — Scope (SAST/DAST), Module or endpoint, Known risk area (e.g. tenant_id/IDOR), Related issue/PR
+1. **Bug Report** (`labels: bug`): Environment (dev/stg/prod), Steps to reproduce, Expected behavior, Actual behavior, Logs/screenshots (optional)
+2. **Feature / Task** (`labels: feature`, + `dev-ft-ready` when ready): Description, Acceptance criteria, Technical notes (optional), Related module/repo
+3. **QA Test Request** (`labels: testing-qa-ready`): Flow/module to validate, Environment (always stg), Expected result, Related issue/PR
+4. **Security Review Request** (`labels: testing-sec-ready`): Scope (SAST/DAST), Module or endpoint, Known risk area (e.g. tenant_id/IDOR), Related issue/PR
 
 ## Git: check for collisions before every commit
 
@@ -81,7 +93,7 @@ Before any push, and before opening the PR, verify your branch does not collide 
 
 If there is a collision, **stop before the push and the PR** and report what collides: files, branches involved, and whether it is a git conflict or a logical overlap. Propose how to resolve it (rebase onto the default branch, merge, or wait for the other branch to land) and wait for my decision.
 
-## Git: push and PR automatically, merge only when I ask
+## Git: push and PR automatically, merge per repo kind
 
 When you finish a task and everything is green, close the full loop without asking: commit, push and PR.
 
@@ -89,9 +101,23 @@ When you finish a task and everything is green, close the full loop without aski
 - Before pushing, run the collision check from the section above.
 - If there is CI, wait for the PR workflows to finish (`gh pr checks --watch`) and tell me the result.
 - If anything is red or there is a collision: do not push and do not open the PR. Fix what you can, and tell me what is left and why you stopped.
-- **Merging is never automatic.** Even if the PR is green and approved, the default branch is only reached when I say so explicitly.
+- **Who merges depends on the repo kind.** Flow repos: `dev` through its auto-merge workflow, `stg` and `main` only by me, by hand, even if the PR is green and approved. Main-only repos: you merge or arm auto-merge yourself once everything is green (see "Git: main-only repos").
 - If I ask for a single step ("commit this"), do only that step.
-- Once a PR merges into `dev` (or the default branch), delete its branch both remotely and locally, and remove its associated worktree. Do not leave merged branches or worktrees around.
+- Once a PR merges into `dev` (or the default branch), delete its branch both remotely and locally, and remove its associated worktree. Do not leave merged branches or worktrees around. See the next section.
+
+## Git: merged branches and worktrees are deleted (mandatory)
+
+A branch or worktree whose work is already merged into `dev` (or the default branch, in repos without `dev`) must not survive. This is mandatory for every Claude session, local or cloud, in any git repo.
+
+- **Right after a PR merges** (by you in a main-only repo, by auto-merge, or by me), delete the remote branch, the local branch and its worktree in the same turn. Do not wait for the hook.
+- **At the start of every session**, before creating a branch, check the current repo for merged branches and worktrees and delete them. The hook below does it; read its report and do by hand whatever it kept and should not have (and tell me why it kept it).
+- **Never delete** a branch with commits that are not in the integration branch, a worktree with uncommitted or untracked changes, a locked worktree, or a protected branch (`dev`, `stg`, `main`, `master`, `staging`, `production`). Report them instead.
+- Older PRs were squash-merged, and a squash merge does not make the branch an ancestor of `dev`, so `git branch --merged` misses it. "Merged" means: a merged PR whose head is the branch tip, or an upstream that is gone after `git fetch --prune` with the changes already in `dev`.
+
+Automation that enforces it:
+
+- **Local hook**: `~/.claude/hooks/cleanup_merged_branches.py`, registered in `~/.claude/settings.json` on `SessionStart` and `UserPromptSubmit` (at most once every 12 hours per repo, stamp in `<git-common-dir>/claude-branch-cleanup.stamp`) and on `PostToolUse` after `gh pr merge` (immediately). It fetches, removes merged worktrees (`git worktree remove`, never forced), switches a main worktree sitting on a merged branch back to the integration branch, runs `git branch -D`, deletes the remote branch only if it still points at the merged commit, and runs `git worktree prune`. Outside a repo it scans the repos up to three levels below the cwd. Manual run: `python3 ~/.claude/hooks/cleanup_merged_branches.py [--dry-run] [--force] [PATH]`. Disable for one session with `CLAUDE_BRANCH_CLEANUP=0`. Tests: `bash ~/.claude/hooks/tests/test_cleanup_merged_branches.sh`.
+- **Cloud**: every GitHub repo must have "Automatically delete head branches" on (`gh api -X PATCH repos/<owner>/<repo> -F delete_branch_on_merge=true`). Cloud sessions do not load `~/.claude`, and their containers are thrown away, so GitHub deletes the remote branch on merge; a cloud session that merges a PR still deletes the branch itself if it survived.
 
 ## Git: commit messages
 
