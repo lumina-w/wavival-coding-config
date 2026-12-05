@@ -5,7 +5,7 @@
 # runs merge-tree, and each case just feeds it a payload.
 set -uo pipefail
 
-HOOK="$HOME/.claude/hooks/guard_push_collision.sh"
+HOOK="$(cd "$(dirname "$0")/.." && pwd)/guard_push_collision.sh"
 pass=0
 fail=0
 SECTION=""

@@ -4,7 +4,7 @@
 # worktrees, and a fake `gh` on PATH that reports merged PRs from $T/prs.json.
 set -uo pipefail
 
-HOOK="$HOME/.claude/hooks/cleanup_merged_branches.py"
+HOOK="$(cd "$(dirname "$0")/.." && pwd)/cleanup_merged_branches.py"
 pass=0
 fail=0
 

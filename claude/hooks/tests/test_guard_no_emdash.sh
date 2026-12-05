@@ -3,7 +3,7 @@
 # The em-dash is built from its UTF-8 bytes: this file never contains it.
 set -uo pipefail
 
-HOOK="$HOME/.claude/hooks/guard_no_emdash.sh"
+HOOK="$(cd "$(dirname "$0")/.." && pwd)/guard_no_emdash.sh"
 EM=$(printf '\xe2\x80\x94')
 pass=0
 fail=0
