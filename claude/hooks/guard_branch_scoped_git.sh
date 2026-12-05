@@ -16,20 +16,6 @@ cmd=$(jq -r '.tool_input.command // ""' <<<"$input" 2>/dev/null || echo "")
 cwd=$(jq -r '.cwd // ""' <<<"$input" 2>/dev/null || echo "")
 [ -z "$cwd" ] && cwd="$PWD"
 
-# Repos with @lumina-w/dev-standards installed enforce their git rules with
-# the package's own hooks. Stepping aside there keeps one source of truth per
-# repo instead of two sets of rules that can drift apart.
-repo_root=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null || echo "")
-if [ -n "$repo_root" ] &&
-  { [ -d "$repo_root/node_modules/@lumina-w/dev-standards" ] || [ -d "$repo_root/claude-hooks" ]; }; then
-  exit 0
-fi
-
-# fluidattacks repos follow their own conventions and are out of scope.
-case "$cwd" in
-  "$HOME"/Projects/fluidattacks/*|"$HOME"/Projects/fluidattacks) exit 0 ;;
-esac
-
 [ -z "$cmd" ] && exit 0
 
 ask() {
@@ -135,6 +121,9 @@ fi
 #    tarea puede levantarlo; el único camino permitido hacia dev es un PR.
 if [[ $flat =~ ${git_re}push([[:space:]]+(.*))?$ ]]; then
   args="${BASH_REMATCH[5]:-}"
+  # The regex runs to end of line: drop chained commands, or a later
+  # `gh pr create --base main` reads as a push to main.
+  args="${args%%[;&|]*}"
   if [[ $args =~ (^|[[:space:]])(--all|--mirror)([[:space:]]|$) ]]; then
     deny "git push --all/--mirror: puede alcanzar main o stg. Bloqueado; empuja ramas específicas."
   fi
@@ -174,6 +163,7 @@ fi
 #    porque esta guardia ya habría impedido que ese merge empezara ahí.
 if [[ $flat =~ ${git_re}merge([[:space:]]+(.*))?$ ]]; then
   margs="${BASH_REMATCH[5]:-}"
+  margs="${margs%%[;&|]*}"
   if [[ $margs != *--abort* ]]; then
     branch=$(git -C "$cwd" rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")
     if protected_ref "$branch"; then
@@ -257,23 +247,89 @@ if [[ $flat =~ ${git_re}commit([[:space:]]|$) ]]; then
   fi
 fi
 
-# 10. gh pr merge contra main/stg: mismo criterio que 6/7, pero por GitHub en
-#     vez de git. El destino no está en la línea de comandos, así que se
-#     resuelve consultando gh pr view; si esa consulta falla (sin red, sin
-#     gh, PR ambiguo) este bloqueo NO se activa, es la única salvedad real.
+# Two kinds of repo, decided by the owner on 2026-12-05:
+# - flow repo: has a dev or stg branch (dev -> stg -> main). Only the owner
+#   merges into stg or main, by hand; no auto-merge there, and a PR into main
+#   only comes from stg (into stg only from dev).
+# - main-only repo: no dev and no stg (engineering-standards, agents). main is
+#   the integration branch: Claude may open, merge and auto-merge PRs into it.
+# A direct push to main stays blocked in both (rule 6).
+repo_has_stg_local() {
+  git -C "$cwd" show-ref --verify --quiet refs/heads/stg 2>/dev/null ||
+    git -C "$cwd" show-ref --verify --quiet refs/remotes/origin/stg 2>/dev/null
+}
+
+# 10. gh pr create: in a flow repo, a PR into main must come from stg and a
+#     PR into stg from dev.
+ghc_re='(^|[;&|]|&&|\|\|)[[:space:]]*gh[[:space:]]+pr[[:space:]]+create([[:space:]]+(.*))?$'
+if [[ $flat =~ $ghc_re ]]; then
+  cargs="${BASH_REMATCH[3]:-}"
+  cargs="${cargs%%[;&|]*}"
+  read -r -a ctoks <<<"$cargs"
+  cbase=""
+  chead=""
+  for i in "${!ctoks[@]}"; do
+    case "${ctoks[$i]}" in
+      -B|--base) cbase="${ctoks[$((i+1))]:-}" ;;
+      --base=*) cbase="${ctoks[$i]#--base=}" ;;
+      -H|--head) chead="${ctoks[$((i+1))]:-}" ;;
+      --head=*) chead="${ctoks[$i]#--head=}" ;;
+    esac
+  done
+  chead="${chead##*:}"
+  [ -z "$chead" ] && chead=$(git -C "$cwd" rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")
+  if repo_has_dev || repo_has_stg_local; then
+    case "$cbase" in
+      main) [ "$chead" = "stg" ] || deny "gh pr create hacia main desde '$chead': en un repo con flujo dev -> stg -> main, un PR a main solo puede venir de stg." ;;
+      stg) [ "$chead" = "dev" ] || deny "gh pr create hacia stg desde '$chead': en un repo con flujo dev -> stg -> main, un PR a stg solo puede venir de dev." ;;
+    esac
+  fi
+fi
+
+# 11. gh pr merge: the base is not on the command line, so ask GitHub for the
+#     PR's base and whether its repo has dev or stg. If that lookup fails, ask
+#     instead of letting the merge through.
 gh_re='(^|[;&|]|&&|\|\|)[[:space:]]*gh[[:space:]]+pr[[:space:]]+merge([[:space:]]+(.*))?$'
 if [[ $flat =~ $gh_re ]]; then
   ghargs="${BASH_REMATCH[3]:-}"
+  ghargs="${ghargs%%[;&|]*}"
   read -r -a gtoks <<<"$ghargs"
   target=""
-  for t in "${gtoks[@]}"; do
-    [[ $t == -* ]] && continue
-    target="$t"
-    break
+  repo_flag=()
+  skip_next=0
+  for i in "${!gtoks[@]}"; do
+    t="${gtoks[$i]}"
+    if [ "$skip_next" = 1 ]; then skip_next=0; continue; fi
+    case "$t" in
+      -R|--repo) repo_flag=(-R "${gtoks[$((i+1))]:-}"); skip_next=1; continue ;;
+      --repo=*) repo_flag=(-R "${t#--repo=}"); continue ;;
+      -t|--subject|-b|--body|-F|--body-file|-A|--author-email|--match-head-commit) skip_next=1; continue ;;
+      -*) continue ;;
+    esac
+    [ -z "$target" ] && target="$t"
   done
-  base=$( (cd "$cwd" 2>/dev/null && timeout 10 gh pr view ${target:+"$target"} --json baseRefName -q .baseRefName) 2>/dev/null )
+  info=$( (cd "$cwd" 2>/dev/null && timeout 10 gh pr view ${target:+"$target"} "${repo_flag[@]}" --json baseRefName,url -q '.baseRefName + " " + .url') 2>/dev/null )
+  base="${info%% *}"
+  url="${info#* }"
+  if [ -z "$info" ] || [ -z "$base" ]; then
+    ask "gh pr merge: no pude consultar en GitHub el destino del PR. Confirma que no va a main ni a stg de un repo con flujo dev -> stg -> main."
+  fi
   if protected_ref "$base"; then
-    deny "gh pr merge hacia '$base': bloqueado bajo cualquier instrucción del prompt de la tarea. Solo se permite mergear PRs contra dev."
+    nwo=$(sed -E 's#https://github.com/([^/]+/[^/]+)/pull/.*#\1#' <<<"$url")
+    has_flow=""
+    for b in dev stg; do
+      code=$(timeout 10 gh api "repos/$nwo/branches/$b" --silent >/dev/null 2>&1; echo $?)
+      if [ "$code" = 0 ]; then has_flow=1; fi
+    done
+    if [ -z "$has_flow" ]; then
+      # Distinguish "branch missing" from "API failed": the repo itself must answer.
+      if ! timeout 10 gh api "repos/$nwo" --silent >/dev/null 2>&1; then
+        ask "gh pr merge hacia '$base': no pude verificar si $nwo tiene flujo dev -> stg -> main. Confirma antes de mergear."
+      fi
+    fi
+    if [ -n "$has_flow" ] || [ "$base" = "stg" ] || [ "$base" = "refs/heads/stg" ]; then
+      deny "gh pr merge hacia '$base' en $nwo, que sigue el flujo dev -> stg -> main: solo la usuaria mergea a stg o main, a mano y sin auto-merge."
+    fi
   fi
 fi
 
