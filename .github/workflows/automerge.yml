@@ -16,6 +16,6 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: lumina-w/engineering-standards/.github/workflows/automerge-main.yml@v0.25.1
+    uses: lumina-w/engineering-standards/.github/workflows/automerge-main.yml@v0.27.0
     secrets:
       PROMOTE_TOKEN: ${{ secrets.PROMOTE_TOKEN }}
