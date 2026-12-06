@@ -335,10 +335,14 @@ outside contributor need approval before their workflows run.
     workflows from engineering-standards, pinned to a commit of its `main`
     until a release tag contains them; commitlint extends
     `@lumina-w/dev-standards/commitlint` at `v0.10.0`.
-- `automerge.yml` arms merge-commit auto-merge on every ready PR into `main`
-  from a branch of this repo. GitHub merges it when the required checks pass,
-  and the repo setting "Automatically delete head branches" deletes the branch.
-  Only merge commits are allowed.
+- `automerge.yml` calls engineering-standards' `automerge-main.yml`, which
+  arms merge-commit auto-merge on every ready PR into `main` from a branch of
+  this repo with `PROMOTE_TOKEN` (the owner's token): `main` admits only that
+  token and the `lumina-w-release` App (engineering-standards 0.25.0), so a
+  merge armed with the workflow token is refused. GitHub merges it when the
+  required checks pass, and the repo setting "Automatically delete head
+  branches" deletes the branch. Only merge commits are allowed. Agents never
+  merge or arm auto-merge themselves.
 - `sync-instructions.yml`, daily at 06:00 Bogota time, on demand, and on the
   `engineering-standards-release` `repository_dispatch` event that
   engineering-standards' `propagate-release.yml` sends after every release: when
