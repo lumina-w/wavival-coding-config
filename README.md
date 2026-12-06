@@ -339,7 +339,9 @@ outside contributor need approval before their workflows run.
   from a branch of this repo. GitHub merges it when the required checks pass,
   and the repo setting "Automatically delete head branches" deletes the branch.
   Only merge commits are allowed.
-- `sync-instructions.yml`, daily at 06:00 Bogota time (and on demand): when
+- `sync-instructions.yml`, daily at 06:00 Bogota time, on demand, and on the
+  `engineering-standards-release` `repository_dispatch` event that
+  engineering-standards' `propagate-release.yml` sends after every release: when
   `claude/CLAUDE.md` differs from the standards text, it runs
   `check-instructions.sh --update`, pushes the result to
   `chore/sync-global-instructions` and opens a PR, which auto-merge merges
