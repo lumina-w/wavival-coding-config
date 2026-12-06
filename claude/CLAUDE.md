@@ -49,8 +49,8 @@ For repos that branch off a `dev` integration branch (branch names below are lit
 - **Every new branch is created from `dev`**, never from `stg` or `main`. The same hook asks for confirmation when `git checkout -b`/`git switch -c`/`git branch`/`git worktree add -b` does not resolve to starting from `dev`, but only in repos where a `dev` branch actually exists; decide the start point correctly up front regardless.
 - **Pushing directly to `main` or `stg` is a hard hook block**, denied outright with no instruction in a task prompt able to lift it. So is `git merge` while standing on them.
 - **Only I merge into `stg` and `main`, by hand.** Never auto-merge into them and never merge into them by any path: `gh pr merge`, `gh api .../pulls/N/merge`, the GraphQL `mergePullRequest` or `enablePullRequestAutoMerge` mutations, or a workflow. The one automatic exception is `promote-dev-to-stg.yml` merging `dev` into `stg` once every check is green. The hook blocks `gh pr merge` into `stg` or `main` of a flow repo by querying the PR's actual base and the repo's branches; if that lookup fails (offline, `gh` missing, ambiguous PR) it asks instead of letting the merge through.
-- PRs into `dev` are merged by the repo's `automerge-dev.yml` once the required checks pass; do not merge them by hand.
-- **Every merge is a merge commit** (`gh pr merge --merge`, `--merge --auto`). Never squash, never rebase.
+- PRs into `dev` are merged by the repo's `automerge-dev.yml` once the required checks pass. You never merge them and never arm auto-merge yourself.
+- **Every merge is a merge commit.** Never squash, never rebase.
 - The full chain a change follows is `dev → stg → main`. A PR into `main` only comes from `stg`, and a PR into `stg` only from `dev`; the hook blocks `gh pr create` with any other head, and repos on this flow enforce it server-side too (`validate-pr-base.yml`), but do not rely on that as the only check.
 
 ## Git: main-only repos
@@ -58,7 +58,7 @@ For repos that branch off a `dev` integration branch (branch names below are lit
 A repo with neither a `dev` nor a `stg` branch (for example `engineering-standards`, `agents`, `w-ui`, `wavival-coding-config`) has `main` as its integration branch:
 
 - Branch from `main`, one PR per task, PR into `main`. Pushing directly to `main` is still blocked.
-- You may merge the PR yourself (`gh pr merge --merge`) or arm auto-merge (`--merge --auto`) once the checks you ran and the CI are green. No need to ask me first.
+- Open the PR and stop there. You never merge it and never arm auto-merge (`gh pr merge`, `--auto`, the REST or GraphQL merge API): the repo's `automerge.yml` arms it and GitHub merges once the required checks pass. If a repo has no auto-merge workflow, tell me instead of merging.
 - Check `git branch -r` for `origin/dev` or `origin/stg` before deciding which kind of repo you are in.
 
 ### Issue labels
@@ -101,7 +101,7 @@ When you finish a task and everything is green, close the full loop without aski
 - Before pushing, run the collision check from the section above.
 - If there is CI, wait for the PR workflows to finish (`gh pr checks --watch`) and tell me the result.
 - If anything is red or there is a collision: do not push and do not open the PR. Fix what you can, and tell me what is left and why you stopped.
-- **Who merges depends on the repo kind.** Flow repos: `dev` through its auto-merge workflow, `stg` and `main` only by me, by hand, even if the PR is green and approved. Main-only repos: you merge or arm auto-merge yourself once everything is green (see "Git: main-only repos").
+- **Who merges depends on the repo kind.** Flow repos: `dev` through its auto-merge workflow, `stg` and `main` only by me, by hand, even if the PR is green and approved. Main-only repos: `main` through its auto-merge workflow too (see "Git: main-only repos"). You never merge and never arm auto-merge, in any repo.
 - If I ask for a single step ("commit this"), do only that step.
 - Once a PR merges into `dev` (or the default branch), delete its branch both remotely and locally, and remove its associated worktree. Do not leave merged branches or worktrees around. See the next section.
 
@@ -109,7 +109,7 @@ When you finish a task and everything is green, close the full loop without aski
 
 A branch or worktree whose work is already merged into `dev` (or the default branch, in repos without `dev`) must not survive. This is mandatory for every Claude session, local or cloud, in any git repo.
 
-- **Right after a PR merges** (by you in a main-only repo, by auto-merge, or by me), delete the remote branch, the local branch and its worktree in the same turn. Do not wait for the hook.
+- **Right after a PR merges** (by auto-merge or by me), delete the remote branch, the local branch and its worktree in the same turn. Do not wait for the hook.
 - **At the start of every session**, before creating a branch, check the current repo for merged branches and worktrees and delete them. The hook below does it; read its report and do by hand whatever it kept and should not have (and tell me why it kept it).
 - **Never delete** a branch with commits that are not in the integration branch, a worktree with uncommitted or untracked changes, a locked worktree, or a protected branch (`dev`, `stg`, `main`, `master`, `staging`, `production`). Report them instead.
 - Older PRs were squash-merged, and a squash merge does not make the branch an ancestor of `dev`, so `git branch --merged` misses it. "Merged" means: a merged PR whose head is the branch tip, or an upstream that is gone after `git fetch --prune` with the changes already in `dev`.
