@@ -1,6 +1,7 @@
-# Arms merge-commit auto-merge on every ready PR into main from a branch of
-# this repo. GitHub merges it once the required checks of main pass, and the
-# repo setting "Automatically delete head branches" removes the branch.
+# Arms auto-merge on every ready PR into main; it merges once the required
+# checks pass. main's push allowlist (engineering-standards
+# rules/main-only.json) admits the owner's token, not the workflow token, so
+# the shared workflow arms it with PROMOTE_TOKEN.
 name: Auto-merge
 
 on:
@@ -11,19 +12,10 @@ on:
 permissions: {}
 
 jobs:
-  enable:
-    if: >-
-      !github.event.pull_request.draft &&
-      github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+  automerge:
     permissions:
       contents: write
       pull-requests: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-      PR_NUMBER: ${{ github.event.pull_request.number }}
-    steps:
-      - name: Enable auto-merge
-        run: gh pr merge "$PR_NUMBER" --auto --merge
+    uses: lumina-w/engineering-standards/.github/workflows/automerge-main.yml@v0.25.1
+    secrets:
+      PROMOTE_TOKEN: ${{ secrets.PROMOTE_TOKEN }}
