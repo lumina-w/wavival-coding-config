@@ -1,6 +1,8 @@
-# Daily sync of claude/CLAUDE.md from lumina-w/engineering-standards
-# (docs/claude-instructions.md, the text below its marker line). When the two
-# differ it pushes the standards text to the branch chore/sync-global-instructions
+# Sync of claude/CLAUDE.md from lumina-w/engineering-standards
+# (docs/claude-instructions.md, the text below its marker line). It runs daily
+# and on the engineering-standards-release repository_dispatch event, which
+# engineering-standards' propagate-release.yml sends after every release.
+# When the two differ it pushes the standards text to the branch chore/sync-global-instructions
 # and opens a PR, which the auto-merge workflow merges once CI passes. The
 # lumina-w-release GitHub App pushes and opens the PR: a PR opened with the
 # workflow's own token would not start the CI it has to pass.
@@ -10,6 +12,8 @@ on:
   schedule:
     - cron: '0 11 * * *'  # 06:00 in Bogota
   workflow_dispatch:
+  repository_dispatch:
+    types: [engineering-standards-release]
 
 permissions: {}
 
