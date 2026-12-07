@@ -37,8 +37,8 @@ for t in "${types[@]}"; do
   run none "git switch --create $t/add-login-page"
   run none "git branch $t/add-login-page"
   run none "git branch $t/add-login-page origin/dev"
-  run none "git worktree add -b $t/add-login-page ../wt dev"
-  run none "git worktree add -B $t/add-login-page ../wt dev"
+  run none "git worktree add -b $t/add-login-page ../wt dev"  # allow-parent-path: test input, not a path of this repo
+  run none "git worktree add -B $t/add-login-page ../wt dev"  # allow-parent-path: test input, not a path of this repo
 done
 run none 'git checkout -b fix/x'
 run none 'git checkout -b fix/x1-y2-z3'
@@ -54,8 +54,8 @@ run none 'git branch -f feature/x dev'
 run none 'git branch --track feature/x origin/dev'
 
 echo "== pass: matching is broad (chains, -C, cd, bash -c, quotes, subshells) =="
-run none 'git -C ../x checkout -b feature/x'
-run none 'cd ../x && git checkout -b feature/x'
+run none 'git -C ../x checkout -b feature/x'  # allow-parent-path: test input, not a path of this repo
+run none 'cd ../x && git checkout -b feature/x'  # allow-parent-path: test input, not a path of this repo
 run none 'git status && git fetch && git checkout -b feature/x dev'
 run none 'git status; git switch -c fix/x'
 run none 'bash -c "git checkout -b feature/x"'
@@ -89,8 +89,8 @@ run none 'git checkout .'
 run none 'git switch dev'
 run none 'git switch -'
 run none 'git worktree list'
-run none 'git worktree add ../wt dev'
-run none 'git worktree remove ../wt'
+run none 'git worktree add ../wt dev'  # allow-parent-path: test input, not a path of this repo
+run none 'git worktree remove ../wt'  # allow-parent-path: test input, not a path of this repo
 run none 'git status'
 run none 'git commit -m "fix(ui): x"'
 run none 'ls'
@@ -132,11 +132,11 @@ run deny 'git branch -m old Bad_Name'
 run deny 'git branch -m Bad_Name'
 run deny 'git branch -c old Bad_Name'
 run deny 'git branch -f Bad_Name dev'
-run deny 'git worktree add -b Feature/x ../wt dev'
-run deny 'git worktree add -B feature/add_login ../wt dev'
+run deny 'git worktree add -b Feature/x ../wt dev'  # allow-parent-path: test input, not a path of this repo
+run deny 'git worktree add -B feature/add_login ../wt dev'  # allow-parent-path: test input, not a path of this repo
 run deny 'git checkout -bBad_Name'
-run deny 'git -C ../x checkout -b Bad_Name'
-run deny 'cd ../x && git checkout -b Bad_Name'
+run deny 'git -C ../x checkout -b Bad_Name'  # allow-parent-path: test input, not a path of this repo
+run deny 'cd ../x && git checkout -b Bad_Name'  # allow-parent-path: test input, not a path of this repo
 run deny 'git status && git checkout -b Bad_Name'
 run deny 'git status; git switch -c Bad_Name'
 run deny 'bash -c "git checkout -b Bad_Name"'
@@ -171,7 +171,7 @@ run ask 'git checkout -b feature/$(date +%s)'
 run ask 'git checkout -b "feature/$NAME"'
 run ask 'git switch -c "$B"'
 run ask 'git branch "$B"'
-run ask 'git worktree add -b "$B" ../wt dev'
+run ask 'git worktree add -b "$B" ../wt dev'  # allow-parent-path: test input, not a path of this repo
 run ask 'git checkout -b feature/*'
 run ask 'git checkout -b'
 run ask 'git switch -c'
