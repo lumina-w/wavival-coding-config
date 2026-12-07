@@ -17,7 +17,8 @@ FORCE=0
 [ "${CLAUDE_CONFIG_UPDATE:-1}" = "0" ] && exit 0
 
 # The hooks directory is a symlink into the clone; resolve the clone from it.
-repo="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../.." && pwd)"
+hooks_dir="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+repo="${hooks_dir%/claude/hooks}"
 git -C "$repo" rev-parse --git-dir >/dev/null 2>&1 || exit 0
 
 stamp="$(git -C "$repo" rev-parse --absolute-git-dir)/claude-config-update.stamp"
