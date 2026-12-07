@@ -1,0 +1,39 @@
+name: Claude Code
+
+# Thin caller. The dev agent lives once in lumina-w/agents (dev-agent.yml);
+# here only what is specific to this repo, taken from its CLAUDE.md and CI.
+# Modes: issue labeled dev-ft-ready / dev-ft-small, @claude on a PR, failed CI on an agent PR.
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+jobs:
+  claude:
+    if: >-
+      (github.event_name == 'issues' && (github.event.label.name == 'dev-ft-ready' || github.event.label.name == 'dev-ft-small')) ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'failure')
+    uses: lumina-w/agents/.github/workflows/dev-agent.yml@v5
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      packages: read
+      id-token: write
+      actions: read
+    secrets: inherit
+    with:
+      runner-label: ubuntu-latest
+      base_branch: main
+      toolchain: none
+      verify_commands: |
+        bash -n check-instructions.sh restore.sh sync-settings.sh claude/hooks/*.sh claude/hooks/lib/*.sh claude/hooks/tests/*.sh
+        python3 -m py_compile claude/hooks/*.py claude/hooks/lib/*.py claude/skills/docs-sync/scripts/docs_scan.py
+        python3 -m json.tool claude/settings.json
+        for t in claude/hooks/tests/*.sh; do bash "$t"; done
+        HOME="$(mktemp -d)" ./restore.sh --dry-run

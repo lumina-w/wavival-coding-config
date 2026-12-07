@@ -1,0 +1,9 @@
+# Canonical copy: lumina-w/engineering-standards templates/codeowners/CODEOWNERS.
+# Copy it to .github/CODEOWNERS unchanged. With it, repo-sync turns on code
+# owner review on the integration branch (rules/flow.json, rules/main-only.json
+# require_code_owner_reviews): a PR that changes CI or automation waits for the
+# owner's approval instead of auto-merging. The engineering-standards upgrade
+# PRs that lumina-w-release opens and merges are exempt.
+/.github/workflows/ @wavival
+/.github/actions/ @wavival
+/.github/CODEOWNERS @wavival
