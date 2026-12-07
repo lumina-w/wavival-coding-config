@@ -2,6 +2,30 @@
 
 Default rules for every repo. A project's own `CLAUDE.md` always takes precedence over this file.
 
+## Contents
+
+<!-- toc -->
+- [Language](#language)
+- [Never use em-dashes](#never-use-em-dashes)
+- [Response style](#response-style)
+- [Times and dates](#times-and-dates)
+- [Code comments](#code-comments)
+- [Git: one branch per task](#git-one-branch-per-task)
+- [Git: dev/stg/main flow (repos that use it)](#git-devstgmain-flow-repos-that-use-it)
+- [Git: main-only repos](#git-main-only-repos)
+  - [Issue labels](#issue-labels)
+  - [Issue templates (`.github/ISSUE_TEMPLATE/`)](#issue-templates-githubissue_template)
+- [Git: check for collisions before every commit](#git-check-for-collisions-before-every-commit)
+- [Git: check for collisions before every push](#git-check-for-collisions-before-every-push)
+- [Git: push and PR automatically, merge per repo kind](#git-push-and-pr-automatically-merge-per-repo-kind)
+- [Git: merged branches and worktrees are deleted (mandatory)](#git-merged-branches-and-worktrees-are-deleted-mandatory)
+- [Git: commit messages](#git-commit-messages)
+- [Pull requests](#pull-requests)
+- [Testing](#testing)
+- [Documentation](#documentation)
+- [Per-project CLAUDE.md](#per-project-claudemd)
+<!-- tocstop -->
+
 ## Language
 
 - Reply to me in chat in Spanish.
@@ -19,6 +43,12 @@ The em-dash (U+2014) is banned **everywhere**: chat replies, code, comments, UI 
 - Do not list options you are not going to take. If there is a choice to make, give me your recommendation.
 - **Questions always go at the end of the message, never in the middle.** Structure every reply as two separate blocks: first one complete block with all the information, then one block with all the questions. Never interleave them.
 - **Never repeat** a question or a piece of information within the same message or across consecutive messages. Say each thing once.
+
+## Times and dates
+
+- Every time or date you give me is in Colombia time (`America/Bogota`, UTC-5, no daylight saving), with the zone written next to it: `14:30 (hora Colombia)` in chat, `14:30 COT` in English text. This covers chat replies, issue and PR comments, reports and summaries.
+- Convert what tools return in UTC (GitHub API timestamps, `gh run list`, CI logs, server logs) before showing it to me. Never hand me a bare UTC time.
+- UTC stays only where a machine reads it: cron expressions, code, logs and stored timestamps. A cron schedule shown to me carries its Colombia equivalent (`0 10 * * *` = 05:00 COT).
 
 ## Code comments
 
@@ -102,6 +132,8 @@ When you finish a task and everything is green, close the full loop without aski
 - If there is CI, wait for the PR workflows to finish (`gh pr checks --watch`) and tell me the result.
 - If anything is red or there is a collision: do not push and do not open the PR. Fix what you can, and tell me what is left and why you stopped.
 - **Who merges depends on the repo kind.** Flow repos: `dev` through its auto-merge workflow, `stg` and `main` only by me, by hand, even if the PR is green and approved. Main-only repos: `main` through its auto-merge workflow too (see "Git: main-only repos"). You never merge and never arm auto-merge, in any repo.
+- **Always tell me when a PR waits on me**, in the same reply where you learn it: a code owner review, an approval, a promotion into `stg` or `main`, or a merge only I can do. Give me the direct link to the PR, already opened and ready: checks finished (say which are red, if any), branch up to date, description complete. For a promotion that has no PR yet (`stg -> main`), open it first, then link it. Never leave such a PR for me to discover.
+- When a task ends with more than one PR waiting on me, close the reply with the list: link, what it needs from me (review, approval, merge) and its check status.
 - If I ask for a single step ("commit this"), do only that step.
 - Once a PR merges into `dev` (or the default branch), delete its branch both remotely and locally, and remove its associated worktree. Do not leave merged branches or worktrees around. See the next section.
 
@@ -124,7 +156,7 @@ Automation that enforces it:
 Conventional Commits, **in English**: `<type>(<scope>): <imperative description>`. Scope is **mandatory**.
 
 - Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
-- Scopes: `api`, `ui`, `db`, `auth`, `ci`, `deploy`, `docs`, `config`, `tests`, `security`, `deps`, `core`. If a change genuinely does not fit any of these, ask before inventing a new one.
+- Scopes: `api`, `ui`, `db`, `auth`, `ci`, `deploy`, `docs`, `config`, `tests`, `security`, `deps`, `core`, `seo`, `a11y`, `billing`, `release` (source: `rules/commit-format.env` in engineering-standards). If a change genuinely does not fit any of these, ask before inventing a new one.
 - Imperative subject, lowercase after the colon, no trailing period, under ~72 characters.
 - Body optional: explain the *why*, not the *what*. Only if it is not obvious from the subject.
 - Breaking change: `!` after the type or scope, plus a `BREAKING CHANGE:` footer describing what breaks and what to do about it.
