@@ -63,6 +63,16 @@ if [ "$before" != "$after" ]; then
       echo "wavival-coding-config: restore.sh failed; run it by hand" >&2
     fi
   fi
+  # The other agents (Codex, OpenCode, Antigravity) read their own copies of
+  # the global instructions.
+  if ! git -C "$repo" diff --quiet "$before" "$after" -- claude/CLAUDE.md \
+    && [ -x "$repo/install-agent-instructions.sh" ]; then
+    if "$repo/install-agent-instructions.sh" >/dev/null 2>&1; then
+      echo "wavival-coding-config: instructions of the other agents refreshed"
+    else
+      echo "wavival-coding-config: install-agent-instructions.sh failed; run it by hand" >&2
+    fi
+  fi
   if ! git -C "$repo" diff --quiet "$before" "$after" -- claude/settings.json; then
     echo "wavival-coding-config: claude/settings.json changed; compare with sync-settings.sh, apply with restore.sh --settings"
   fi

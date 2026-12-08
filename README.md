@@ -59,6 +59,8 @@ One convention, used everywhere: **the repo is cloned to
 | `claude/skills/docs-sync/` | `~/.claude/skills/docs-sync/` | symlink (one per skill) |
 | `claude/settings.json` | `~/.claude/settings.json` | **copy**, only when missing (or with `--settings`) |
 | `restore.sh` | n/a | installs everything above |
+| `claude/CLAUDE.md` | `~/.codex/AGENTS.md`, `~/.config/opencode/AGENTS.md`, `~/.gemini/GEMINI.md` | copy, by `install-agent-instructions.sh` |
+| `install-agent-instructions.sh` | n/a | gives Codex, OpenCode and Antigravity the same global instructions as Claude Code |
 | `sync-settings.sh` | n/a | diffs the live `settings.json` against the copy here |
 | `check-instructions.sh` | n/a | checks `claude/CLAUDE.md` against the copy in engineering-standards, or updates it |
 | `.github/workflows/` | n/a | CI, auto-merge and the daily instructions sync (see [CI, auto-merge and the daily sync](#ci-auto-merge-and-the-daily-sync)) |
@@ -175,7 +177,9 @@ clone's git dir) it runs `git pull --ff-only origin main` on this clone, so
 what the daily sync and other PRs merge reaches `~/.claude`. Running from the
 copy in `~/.claude/hooks/`, it finds the clone through
 `~/.claude/.wavival-coding-config`. When the pull changed `claude/CLAUDE.md` or
-`claude/hooks/`, it runs `restore.sh` to refresh the copies. It only acts when
+`claude/hooks/`, it runs `restore.sh` to refresh the copies, and when
+`claude/CLAUDE.md` changed it also runs `install-agent-instructions.sh` for
+the other agents. It only acts when
 the clone is on `main` with no uncommitted changes; otherwise it says why on
 stderr and leaves it alone. When `claude/settings.json` changed it only says
 so: apply it with `restore.sh --settings`. `--force` skips the throttle; `CLAUDE_CONFIG_UPDATE=0`
@@ -235,6 +239,33 @@ else is moved to `~/.claude-dotfiles-backup/<timestamp>/` first, with the same
 relative layout. Identical copies and links that already point at this repo
 are left alone, so re-running it is safe. `--dry-run`
 (`-n`) prints what it would do and touches nothing.
+
+### `install-agent-instructions.sh`
+
+Every coding agent on the machine follows the same global instructions:
+Claude Code, Codex, OpenCode, Antigravity (`agy`) or any other. Each tool
+reads its own user-level rules file, so this script copies `claude/CLAUDE.md`
+to each one:
+
+| Agent | Destination |
+|---|---|
+| Codex | `~/.codex/AGENTS.md` |
+| OpenCode | `~/.config/opencode/AGENTS.md` |
+| Antigravity (`agy`) | `~/.gemini/GEMINI.md` |
+
+They are copies, not symlinks, so a tool that drops or refuses links outside
+its own folder still reads them. A destination that is already identical is
+left alone; anything else is moved to
+`~/.claude-dotfiles-backup/<timestamp>/agents/` first. `--dry-run` (`-n`)
+prints what it would do. `claude/hooks/update_config.sh` re-runs it when a
+pull changes `claude/CLAUDE.md`. A new
+agent gets its rules file added to `DESTS` in the script and to the table
+above, never a separate hand-written profile, which drifts from the rules
+(Codex had one until 2026-12-08, and with it cloned repos into
+`~/Documents/ChatGPT` instead of using `.agents/worktrees/`).
+
+Antigravity cuts a rules file at 24 KB, so `claude/CLAUDE.md` has to stay
+under that size.
 
 ### `check-instructions.sh`
 
@@ -301,6 +332,7 @@ purpose: installs and the Docker CLI need them.
 git clone <repo-url> ~/Projects/wavival/wavival-coding-config
 ~/Projects/wavival/wavival-coding-config/restore.sh --dry-run   # review what would happen
 ~/Projects/wavival/wavival-coding-config/restore.sh
+~/Projects/wavival/wavival-coding-config/install-agent-instructions.sh
 ```
 
 Then:

@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Syntax
         run: |
-          bash -n check-instructions.sh restore.sh sync-settings.sh \
+          bash -n check-instructions.sh restore.sh sync-settings.sh install-agent-instructions.sh \
             claude/hooks/*.sh claude/hooks/lib/*.sh claude/hooks/tests/*.sh
           python3 -m py_compile claude/hooks/*.py claude/hooks/lib/*.py \
             claude/skills/docs-sync/scripts/docs_scan.py
@@ -44,6 +44,8 @@ jobs:
           done
       - name: Restore dry run
         run: HOME="$(mktemp -d)" ./restore.sh --dry-run
+      - name: Agent instructions dry run
+        run: HOME="$(mktemp -d)" ./install-agent-instructions.sh --dry-run
       - name: Global instructions match engineering-standards
         run: |
           curl -fsSL -o "$RUNNER_TEMP/claude-instructions.md" \
