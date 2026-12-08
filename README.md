@@ -326,6 +326,31 @@ covers sandboxed Bash). `~/.npmrc` (GitHub Packages token for
 `@lumina-w/w-ui` installs), `~/.docker` and `~/.config/gh` stay readable on
 purpose: installs and the Docker CLI need them.
 
+## Workstation tools
+
+What wavival uses on this machine, so every agent knows what is available
+and what it may touch. Tools that check code (secret scanning, SAST,
+dependency audit, Dockerfile and shell lint) belong to each repo through
+engineering-standards, not here.
+
+Install sources: Fedora repositories first, otherwise Flathub or the
+project's official GitHub release with its checksum verified, never
+`curl | bash`. Release binaries go to `~/.local/bin`.
+
+| Area | Tool | Source | Agents |
+|---|---|---|---|
+| Base | git, `gh`, Docker (rootless), Podman, VS Code, DBeaver, Bruno, tmux, fzf, ripgrep, fd, bat, jq | Fedora / vendor | Use freely |
+| Runtimes | Node via `fnm` (20, 22, 24) with pnpm, Python with `uv`, Java, `psql`, `redis-cli`, `sqlite3` | Fedora / vendor | Use freely; in repos the runtime is the container's |
+| Utilities | `yq` (mikefarah, not Fedora's Python `yq`), `httpie`, `direnv`, `act` | GitHub release / Fedora | Use freely; `direnv allow` only on a repo the owner works in |
+| Local HTTPS | `mkcert` | Fedora | May issue certificates; never read the CA key in `~/.local/share/mkcert` |
+| Secrets | Bitwarden (Firefox extension and `bw` CLI), `sops` + `age` | GitHub release / Fedora | Denied: no `bw`, no `sops` decrypt, no reading the `age` keys |
+| Web testing | OWASP ZAP (`org.zaproxy.ZAP`), `ffuf`, `sqlmap` | Flathub / GitHub release / Fedora | Ask first, and only against `localhost` or the owner's stg, never third-party hosts |
+| Host audit | `lynis`, `ssh-audit`, `nmap`, Wireshark | Fedora | Read-only audits of this machine and the owner's VPS |
+| Agents | Claude Code, Codex, opencode, Copilot CLI, Ollama | Vendor | n/a |
+
+`claude/settings.json` enforces the denied and ask-first rows with
+`permissions.deny` and `permissions.ask`.
+
 ## Restore on a new machine
 
 ```bash

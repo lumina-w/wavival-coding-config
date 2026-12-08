@@ -45,7 +45,19 @@
       "Read(~/.railway/**)",
       "Read(~/.git-credentials)",
       "Read(~/.netrc)",
-      "Read(~/.netrc.bak)"
+      "Read(~/.netrc.bak)",
+      "Bash(bw *)",
+      "Read(~/.config/Bitwarden CLI/**)",
+      "Read(~/.config/sops/age/**)",
+      "Read(~/.local/share/mkcert/**)",
+      "Bash(sops -d *)",
+      "Bash(sops --decrypt *)",
+      "Bash(sops decrypt *)"
+    ],
+    "ask": [
+      "Bash(sqlmap *)",
+      "Bash(ffuf *)",
+      "Bash(flatpak run org.zaproxy.ZAP *)"
     ]
   },
   "model": "sonnet",
