@@ -24,7 +24,7 @@ hooks_dir="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 if [[ "$hooks_dir" == */claude/hooks ]]; then
   repo="${hooks_dir%/claude/hooks}"
 else
-  repo="$(sed -n 's/^repo=//p' "$hooks_dir/../.wavival-coding-config" 2>/dev/null)"
+  repo="$(sed -n 's/^repo=//p' "${hooks_dir%/*}/.wavival-coding-config" 2>/dev/null)"
 fi
 [ -n "$repo" ] && git -C "$repo" rev-parse --git-dir >/dev/null 2>&1 || exit 0
 
@@ -61,6 +61,16 @@ if [ "$before" != "$after" ]; then
       echo "wavival-coding-config: ~/.claude/CLAUDE.md and hooks/ refreshed"
     else
       echo "wavival-coding-config: restore.sh failed; run it by hand" >&2
+    fi
+  fi
+  # The other agents (Codex, OpenCode, Antigravity) read their own copies of
+  # the global instructions.
+  if ! git -C "$repo" diff --quiet "$before" "$after" -- claude/CLAUDE.md \
+    && [ -x "$repo/install-agent-instructions.sh" ]; then
+    if "$repo/install-agent-instructions.sh" >/dev/null 2>&1; then
+      echo "wavival-coding-config: instructions of the other agents refreshed"
+    else
+      echo "wavival-coding-config: install-agent-instructions.sh failed; run it by hand" >&2
     fi
   fi
   if ! git -C "$repo" diff --quiet "$before" "$after" -- claude/settings.json; then

@@ -2,7 +2,8 @@
 # Tests for install-agent-instructions.sh, run against a throwaway HOME.
 set -euo pipefail
 
-REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+TESTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO="${TESTS%/claude/hooks/tests}"
 SCRIPT="$REPO/install-agent-instructions.sh"
 SRC="$REPO/claude/CLAUDE.md"
 FAIL=0

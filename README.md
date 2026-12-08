@@ -177,7 +177,9 @@ clone's git dir) it runs `git pull --ff-only origin main` on this clone, so
 what the daily sync and other PRs merge reaches `~/.claude`. Running from the
 copy in `~/.claude/hooks/`, it finds the clone through
 `~/.claude/.wavival-coding-config`. When the pull changed `claude/CLAUDE.md` or
-`claude/hooks/`, it runs `restore.sh` to refresh the copies. It only acts when
+`claude/hooks/`, it runs `restore.sh` to refresh the copies, and when
+`claude/CLAUDE.md` changed it also runs `install-agent-instructions.sh` for
+the other agents. It only acts when
 the clone is on `main` with no uncommitted changes; otherwise it says why on
 stderr and leaves it alone. When `claude/settings.json` changed it only says
 so: apply it with `restore.sh --settings`. `--force` skips the throttle; `CLAUDE_CONFIG_UPDATE=0`
@@ -255,7 +257,8 @@ They are copies, not symlinks, so a tool that drops or refuses links outside
 its own folder still reads them. A destination that is already identical is
 left alone; anything else is moved to
 `~/.claude-dotfiles-backup/<timestamp>/agents/` first. `--dry-run` (`-n`)
-prints what it would do. Re-run it after `claude/CLAUDE.md` changes. A new
+prints what it would do. `claude/hooks/update_config.sh` re-runs it when a
+pull changes `claude/CLAUDE.md`. A new
 agent gets its rules file added to `DESTS` in the script and to the table
 above, never a separate hand-written profile, which drifts from the rules
 (Codex had one until 2026-12-08, and with it cloned repos into
