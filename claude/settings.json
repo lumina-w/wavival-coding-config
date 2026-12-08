@@ -241,5 +241,20 @@
       "**Trusted repo**: The git repository in the current working directory, no remotes configured",
       "**Org-specific CLIs**: None configured"
     ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "excludedCommands": [
+      "docker compose *",
+      "docker info *",
+      "docker ps *",
+      "docker network *"
+    ],
+    "network": {
+      "allowedDomains": [
+        "github.com",
+        "api.github.com"
+      ]
+    }
   }
 }
