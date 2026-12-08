@@ -344,7 +344,7 @@ project's official GitHub release with its checksum verified, never
 | Utilities | `yq` (mikefarah, not Fedora's Python `yq`), `httpie`, `direnv`, `act` | GitHub release / Fedora | Use freely; `direnv allow` only on a repo the owner works in |
 | Local HTTPS | `mkcert` | Fedora | May issue certificates; never read the CA key in `~/.local/share/mkcert` |
 | Secrets | Bitwarden (Firefox extension and `bw` CLI), `sops` + `age` | GitHub release / Fedora | Denied: no `bw`, no `sops` decrypt, no reading the `age` keys |
-| Web testing | OWASP ZAP (`org.zaproxy.ZAP`), `ffuf`, `sqlmap` | Flathub / GitHub release / Fedora | Ask first, and only against `localhost` or the owner's stg, never third-party hosts |
+| Web testing | OWASP ZAP (`org.zaproxy.ZAP`), `ffuf`, `sqlmap` | Flathub / GitHub release / PyPI via `uv tool install` | Ask first, and only against `localhost` or the owner's stg, never third-party hosts |
 | Host audit | `lynis`, `ssh-audit`, `nmap`, Wireshark | Fedora | Read-only audits of this machine and the owner's VPS |
 | Agents | Claude Code, Codex, opencode, Copilot CLI, Ollama | Vendor | n/a |
 
