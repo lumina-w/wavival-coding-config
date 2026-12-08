@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # SessionStart hook: keep this machine's clone of wavival-coding-config on the
-# latest main, so the CLAUDE.md, hooks and skills that ~/.claude links to pick
-# up what the daily sync and other PRs merged.
+# latest main, and refresh the CLAUDE.md and hooks that restore.sh copied into
+# ~/.claude (skills are links), so they pick up what the daily sync and other
+# PRs merged.
 #
 # At most once every 12 hours (stamp in the clone's git dir). Only a fast
 # forward of main, and only when the clone is on main with a clean working
@@ -16,10 +17,16 @@ FORCE=0
 
 [ "${CLAUDE_CONFIG_UPDATE:-1}" = "0" ] && exit 0
 
-# The hooks directory is a symlink into the clone; resolve the clone from it.
+# Run from the clone (or the old symlinked layout) the clone is the parent of
+# claude/hooks. Run from the copy in ~/.claude/hooks, restore.sh recorded the
+# clone in ~/.claude/.wavival-coding-config.
 hooks_dir="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
-repo="${hooks_dir%/claude/hooks}"
-git -C "$repo" rev-parse --git-dir >/dev/null 2>&1 || exit 0
+if [[ "$hooks_dir" == */claude/hooks ]]; then
+  repo="${hooks_dir%/claude/hooks}"
+else
+  repo="$(sed -n 's/^repo=//p' "$hooks_dir/../.wavival-coding-config" 2>/dev/null)"
+fi
+[ -n "$repo" ] && git -C "$repo" rev-parse --git-dir >/dev/null 2>&1 || exit 0
 
 stamp="$(git -C "$repo" rev-parse --absolute-git-dir)/claude-config-update.stamp"
 if [ "$FORCE" = 0 ] && [ -f "$stamp" ]; then
@@ -46,8 +53,18 @@ fi
 after="$(git -C "$repo" rev-parse HEAD)"
 if [ "$before" != "$after" ]; then
   echo "wavival-coding-config: updated $(git -C "$repo" rev-parse --short "$before")..$(git -C "$repo" rev-parse --short "$after")"
+  # CLAUDE.md and hooks/ are copies in ~/.claude, so a pull alone does not
+  # reach them.
+  if ! git -C "$repo" diff --quiet "$before" "$after" -- claude/CLAUDE.md claude/hooks \
+    && [ -x "$repo/restore.sh" ]; then
+    if "$repo/restore.sh" >/dev/null 2>&1; then
+      echo "wavival-coding-config: ~/.claude/CLAUDE.md and hooks/ refreshed"
+    else
+      echo "wavival-coding-config: restore.sh failed; run it by hand" >&2
+    fi
+  fi
   if ! git -C "$repo" diff --quiet "$before" "$after" -- claude/settings.json; then
-    echo "wavival-coding-config: claude/settings.json changed; run sync-settings.sh and restore.sh to apply it"
+    echo "wavival-coding-config: claude/settings.json changed; compare with sync-settings.sh, apply with restore.sh --settings"
   fi
 fi
 exit 0

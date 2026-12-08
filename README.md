@@ -37,16 +37,16 @@ One convention, used everywhere: **the repo is cloned to
 
 - The scripts do not hardcode that path. `restore.sh` and `sync-settings.sh`
   resolve the repo from their own location, so they work from any clone.
-- The symlinks that `restore.sh` creates point to wherever the clone was when
-  it ran. Moving or renaming the clone afterwards breaks them; re-run
-  `restore.sh` from the new location to relink.
+- `restore.sh` records the clone's path in `~/.claude/.wavival-coding-config`,
+  and the skill symlinks point to wherever the clone was when it ran. After
+  moving or renaming the clone, re-run `restore.sh` from the new location.
 - Personal code lives under `~/Projects/<owner>/`, never loose in `~/`, so the
   clone sits next to wavival's other personal repos.
 - Older machines may still have the clone at `~/wavival-coding-config` (the
   previous location) or `~/lumina-w-dotfiles` (the repo's previous name). It
   keeps working there. To switch to the convention:
   `mv <old-clone> ~/Projects/wavival/wavival-coding-config && ~/Projects/wavival/wavival-coding-config/restore.sh`.
-  `restore.sh` backs up the old, now dangling links and creates new ones.
+  `restore.sh` replaces the old links with copies and relinks the skills.
 - The backup folder `~/.claude-dotfiles-backup/` keeps its old name on
   purpose, so backups made before the rename stay in the same place.
 
@@ -54,10 +54,10 @@ One convention, used everywhere: **the repo is cloned to
 
 | Path in this repo | Restored to | How |
 |---|---|---|
-| `claude/CLAUDE.md` | `~/.claude/CLAUDE.md` | symlink |
-| `claude/hooks/` (10 hooks, `lib/`, `tests/`) | `~/.claude/hooks/` | symlink (whole directory) |
+| `claude/CLAUDE.md` | `~/.claude/CLAUDE.md` | **copy** of the committed file |
+| `claude/hooks/` (10 hooks, `lib/`, `tests/`) | `~/.claude/hooks/` | **copy** of the committed directory |
 | `claude/skills/docs-sync/` | `~/.claude/skills/docs-sync/` | symlink (one per skill) |
-| `claude/settings.json` | `~/.claude/settings.json` | **copy, not a symlink** |
+| `claude/settings.json` | `~/.claude/settings.json` | **copy**, only when missing (or with `--settings`) |
 | `restore.sh` | n/a | installs everything above |
 | `claude/CLAUDE.md` | `~/.codex/AGENTS.md`, `~/.config/opencode/AGENTS.md`, `~/.gemini/GEMINI.md` | copy, by `install-agent-instructions.sh` |
 | `install-agent-instructions.sh` | n/a | gives Codex, OpenCode and Antigravity the same global instructions as Claude Code |
@@ -174,11 +174,13 @@ its exact rules.
 
 `SessionStart` hook (40 s timeout). At most once every 12 hours (stamp in the
 clone's git dir) it runs `git pull --ff-only origin main` on this clone, so
-what the daily sync and other PRs merge reaches `~/.claude` through the
-symlinks. It only acts when the clone is on `main` with no uncommitted
-changes; otherwise it says why on stderr and leaves it alone. When
-`claude/settings.json` changed it says so, because that file is a copy and
-needs `restore.sh`. `--force` skips the throttle; `CLAUDE_CONFIG_UPDATE=0`
+what the daily sync and other PRs merge reaches `~/.claude`. Running from the
+copy in `~/.claude/hooks/`, it finds the clone through
+`~/.claude/.wavival-coding-config`. When the pull changed `claude/CLAUDE.md` or
+`claude/hooks/`, it runs `restore.sh` to refresh the copies. It only acts when
+the clone is on `main` with no uncommitted changes; otherwise it says why on
+stderr and leaves it alone. When `claude/settings.json` changed it only says
+so: apply it with `restore.sh --settings`. `--force` skips the throttle; `CLAUDE_CONFIG_UPDATE=0`
 disables it.
 
 ### `claude/hooks/cleanup_merged_branches.py`: merged branch cleanup
@@ -219,15 +221,21 @@ There were no custom slash commands or subagents when this repo was created.
 
 Installs everything in `claude/` into `~/.claude/`:
 
-- `CLAUDE.md` and `hooks/`: symlinks into the repo.
+- `CLAUDE.md` and `hooks/`: copies of the committed tree (`HEAD`), not
+  symlinks. The Claude Code sandbox removes symlinks into its protected
+  paths when a sandboxed command ends, which left sessions without
+  instructions and hooks. `~/.claude/.wavival-coding-config` records the
+  clone and the commit copied.
 - Each folder under `claude/skills/`: its own symlink, so
   `~/.claude/skills/synced/` (managed by Claude) is never touched.
-- `settings.json`: copied with mode 600.
+- `settings.json`: copied with mode 600 when missing. One that differs is
+  left alone and reported; `--settings` replaces it.
 
-It never overwrites. Anything already at a destination is moved to
-`~/.claude-dotfiles-backup/<timestamp>/` first, with the same relative
-layout. Links that already point at this repo, and a `settings.json` that is
-already identical, are left alone, so re-running it is safe. `--dry-run`
+It never loses local work. A destination is replaced without a backup only
+when it is a symlink or an unmodified copy of the previous commit; anything
+else is moved to `~/.claude-dotfiles-backup/<timestamp>/` first, with the same
+relative layout. Identical copies and links that already point at this repo
+are left alone, so re-running it is safe. `--dry-run`
 (`-n`) prints what it would do and touches nothing.
 
 ### `install-agent-instructions.sh`
@@ -332,7 +340,7 @@ Then:
 Only `CLAUDE.md`, `hooks/`, `skills/<name>/` and `settings.json` are touched.
 Whatever is at those paths is moved to `~/.claude-dotfiles-backup/<timestamp>/`
 first. The rest of `~/.claude/`, including `skills/synced/`, stays where it
-is. To undo, remove the symlinks and move the backed-up files back.
+is. To undo, remove what `restore.sh` installed and move the backed-up files back.
 
 ### Manual restore (what `restore.sh` does)
 
@@ -346,8 +354,10 @@ for f in CLAUDE.md hooks skills/docs-sync settings.json; do
   fi
 done
 
-ln -s ~/Projects/wavival/wavival-coding-config/claude/CLAUDE.md ~/.claude/CLAUDE.md
-ln -s ~/Projects/wavival/wavival-coding-config/claude/hooks ~/.claude/hooks
+cp ~/Projects/wavival/wavival-coding-config/claude/CLAUDE.md ~/.claude/CLAUDE.md
+cp -a ~/Projects/wavival/wavival-coding-config/claude/hooks ~/.claude/hooks
+printf 'repo=%s\ncommit=%s\n' ~/Projects/wavival/wavival-coding-config \
+  "$(git -C ~/Projects/wavival/wavival-coding-config rev-parse HEAD)" >~/.claude/.wavival-coding-config
 ln -s ~/Projects/wavival/wavival-coding-config/claude/skills/docs-sync ~/.claude/skills/docs-sync
 install -m 600 ~/Projects/wavival/wavival-coding-config/claude/settings.json ~/.claude/settings.json
 ```
@@ -433,9 +443,11 @@ engineering-standards (below the marker), copy the same text to
 `claude/CLAUDE.md` here, and run `./check-instructions.sh` before opening the
 PR.
 
-`CLAUDE.md`, `hooks/` and `skills/docs-sync/` are symlinks, so editing them in
-`~/.claude/` already edits this repo's working tree. Commit those edits on a
-branch and open a PR. A new skill under `~/.claude/skills/` is not picked up
+`skills/docs-sync/` is a symlink, so editing it in `~/.claude/` edits this
+repo's working tree. `CLAUDE.md` and `hooks/` are copies: edit them here, on a
+branch, open a PR, and the next `update_config.sh` run after the merge
+refreshes `~/.claude`. An edit made in `~/.claude/` is saved to
+`~/.claude-dotfiles-backup/` when the copy is next refreshed. A new skill under `~/.claude/skills/` is not picked up
 automatically: move it into `claude/skills/`, add it to the `.gitignore`
 whitelist if needed, and re-run `restore.sh`.
 
@@ -444,8 +456,9 @@ whitelist if needed, and re-run `restore.sh`.
 There are no tags or releases. `main` is the only version, and every change
 reaches it through a PR that auto-merges once CI passes, never a direct push.
 A machine is up to date when its clone is on the latest `main`, which
-`update_config.sh` does on its own, plus a `restore.sh` run when
-`settings.json` changed or a skill was added.
+`update_config.sh` does on its own (refreshing the copies of `CLAUDE.md` and
+`hooks/`), plus a `restore.sh --settings` run when `settings.json` changed or
+a `restore.sh` run when a skill was added.
 
 ## Things to know
 
