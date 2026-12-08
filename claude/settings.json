@@ -38,6 +38,14 @@
     "additionalDirectories": [
       "/tmp",
       "/dev"
+    ],
+    "deny": [
+      "Read(~/.ssh/**)",
+      "Read(~/.cloudflared/**)",
+      "Read(~/.railway/**)",
+      "Read(~/.git-credentials)",
+      "Read(~/.netrc)",
+      "Read(~/.netrc.bak)"
     ]
   },
   "model": "sonnet",
