@@ -33,16 +33,19 @@ What is still here and does know about `dev -> stg -> main`, and why:
 ## Name and location
 
 One convention, used everywhere: **the repo is cloned to
-`~/wavival-coding-config`, the same name it has on GitHub.**
+`~/Projects/wavival/wavival-coding-config`, the same name it has on GitHub.**
 
 - The scripts do not hardcode that path. `restore.sh` and `sync-settings.sh`
   resolve the repo from their own location, so they work from any clone.
 - The symlinks that `restore.sh` creates point to wherever the clone was when
   it ran. Moving or renaming the clone afterwards breaks them; re-run
   `restore.sh` from the new location to relink.
-- Older machines may still have the clone at `~/lumina-w-dotfiles`, the name
-  this repo had before. It keeps working there. To switch to the convention:
-  `mv ~/lumina-w-dotfiles ~/wavival-coding-config && ~/wavival-coding-config/restore.sh`.
+- Personal code lives under `~/Projects/<owner>/`, never loose in `~/`, so the
+  clone sits next to wavival's other personal repos.
+- Older machines may still have the clone at `~/wavival-coding-config` (the
+  previous location) or `~/lumina-w-dotfiles` (the repo's previous name). It
+  keeps working there. To switch to the convention:
+  `mv <old-clone> ~/Projects/wavival/wavival-coding-config && ~/Projects/wavival/wavival-coding-config/restore.sh`.
   `restore.sh` backs up the old, now dangling links and creates new ones.
 - The backup folder `~/.claude-dotfiles-backup/` keeps its old name on
   purpose, so backups made before the rename stay in the same place.
@@ -244,9 +247,9 @@ writes anything.
 ## Restore on a new machine
 
 ```bash
-git clone <repo-url> ~/wavival-coding-config
-~/wavival-coding-config/restore.sh --dry-run   # review what would happen
-~/wavival-coding-config/restore.sh
+git clone <repo-url> ~/Projects/wavival/wavival-coding-config
+~/Projects/wavival/wavival-coding-config/restore.sh --dry-run   # review what would happen
+~/Projects/wavival/wavival-coding-config/restore.sh
 ```
 
 Then:
@@ -277,10 +280,10 @@ for f in CLAUDE.md hooks skills/docs-sync settings.json; do
   fi
 done
 
-ln -s ~/wavival-coding-config/claude/CLAUDE.md ~/.claude/CLAUDE.md
-ln -s ~/wavival-coding-config/claude/hooks ~/.claude/hooks
-ln -s ~/wavival-coding-config/claude/skills/docs-sync ~/.claude/skills/docs-sync
-install -m 600 ~/wavival-coding-config/claude/settings.json ~/.claude/settings.json
+ln -s ~/Projects/wavival/wavival-coding-config/claude/CLAUDE.md ~/.claude/CLAUDE.md
+ln -s ~/Projects/wavival/wavival-coding-config/claude/hooks ~/.claude/hooks
+ln -s ~/Projects/wavival/wavival-coding-config/claude/skills/docs-sync ~/.claude/skills/docs-sync
+install -m 600 ~/Projects/wavival/wavival-coding-config/claude/settings.json ~/.claude/settings.json
 ```
 
 ## What is left out on purpose, and why
@@ -314,7 +317,7 @@ Nothing is rewritten when the copy is installed. Hook commands use a literal
 To see what changed on this machine before committing:
 
 ```bash
-~/wavival-coding-config/sync-settings.sh
+~/Projects/wavival/wavival-coding-config/sync-settings.sh
 ```
 
 To adopt a change, edit `claude/settings.json` by hand, then review
