@@ -250,6 +250,37 @@ Exit status: 0 identical, 1 different, 2 error. It warns about new lines that
 look sensitive or machine-specific (emails, absolute paths, tokens). It never
 writes anything.
 
+## Workstation access model
+
+Personal to wavival's machines, not part of engineering-standards.
+
+**Accounts.** `wavival` is the only admin (`wheel`: sudo and polkit) and owns
+everything under its home. Any other account (for example `guest`) has no
+`wheel` and no `docker` group and cannot enter the home.
+
+**Home.** The home is `700` and nothing the user owns under it carries group
+or other permissions (`chmod -R go-rwx ~`, skipping
+`~/.local/share/docker`, whose files belong to the rootless subuids).
+`~/.bashrc` sets `umask 077` so new files stay private. Code lives under
+`~/Projects/<owner>/`, never loose in the home.
+
+**Docker is rootless.** The system `docker.service` and `docker.socket` are
+disabled and the `docker` group is empty: membership in it equals root. The
+daemon runs as a user service (`dockerd-rootless-setuptool.sh install`,
+`loginctl enable-linger wavival`, CLI context `rootless`,
+`DOCKER_HOST=unix:///run/user/1000/docker.sock` in `~/.bashrc`), so a
+container can do at most what the user can.
+
+**Agents.** AI agents (Claude Code and others) run as `wavival`, so Unix
+permissions do not limit them; the Claude Code sandbox does. They write only
+inside the project they work in, and they never use SSH: they reach GitHub
+through the API over HTTPS with their own tokens. Only the owner uses SSH.
+So `claude/settings.json` denies them reading `~/.ssh`, `~/.cloudflared`,
+`~/.railway`, `~/.git-credentials` and `~/.netrc` (a `Read` deny rule also
+covers sandboxed Bash). `~/.npmrc` (GitHub Packages token for
+`@lumina-w/w-ui` installs), `~/.docker` and `~/.config/gh` stay readable on
+purpose: installs and the Docker CLI need them.
+
 ## Restore on a new machine
 
 ```bash
