@@ -35,10 +35,10 @@ git init -q "$other"
 git -C "$other" remote add origin git@github.com:acme/other.git
 
 echo "== deny: worktree outside .claude/worktrees =="
-run deny "git worktree add ../app-dev dev" "$repo"
+run deny "git worktree add ../app-dev dev" "$repo"  # allow-parent-path: the sibling path this guard must deny
 run deny "git worktree add -b feature/x $base/app-x" "$repo"
 run deny "git -C $repo worktree add /tmp/elsewhere dev" "$base"
-run deny "cd $repo && git worktree add ../app-copy" "$base"
+run deny "cd $repo && git worktree add ../app-copy" "$base"  # allow-parent-path: the sibling path this guard must deny
 run deny "git worktree add .claude/worktrees" "$repo"
 
 echo "== pass: worktree inside .claude/worktrees =="

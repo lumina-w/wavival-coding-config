@@ -7,7 +7,7 @@ location Claude Code uses for its own worktrees. This guard denies the ways a
 second copy of a repo's code gets created next to it:
 
 - `git worktree add <path>` whose path is outside
-  `<main checkout>/.claude/worktrees/` (for example `../repo-dev`).
+  `<main checkout>/.claude/worktrees/`, such as a sibling `repo-dev` folder.
 - `git clone` of a repo that already has a checkout in the destination's
   parent folder (same `origin`, compared as host/owner/name), or into a folder
   inside an existing checkout of that same repo.
