@@ -5,6 +5,7 @@
 !README.md
 !CLAUDE.md
 !restore.sh
+!install-agent-instructions.sh
 !sync-settings.sh
 !check-instructions.sh
 !.commitlintrc.json

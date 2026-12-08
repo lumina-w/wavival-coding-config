@@ -92,6 +92,21 @@ advance five
 bash "$T/home/.claude/hooks/update_config.sh" --force >/dev/null
 check "change outside hooks does not run restore.sh" 0 "$([ -f "$T/restored" ] && echo 1 || echo 0)"
 
+printf '#!/usr/bin/env bash\ntouch "%s/agents"\n' "$T" >"$T/seed/install-agent-instructions.sh"
+chmod +x "$T/seed/install-agent-instructions.sh"
+git -C "$T/seed" add install-agent-instructions.sh
+git -C "$T/seed" commit -q -m "chore(config): add agent instructions stub"
+git -C "$T/seed" push -q origin main
+bash "$T/home/.claude/hooks/update_config.sh" --force >/dev/null
+check "change outside CLAUDE.md does not refresh the agents" 0 "$([ -f "$T/agents" ] && echo 1 || echo 0)"
+echo "# rule" >"$T/seed/claude/CLAUDE.md"
+git -C "$T/seed" add claude/CLAUDE.md
+git -C "$T/seed" commit -q -m "docs(config): change the instructions"
+git -C "$T/seed" push -q origin main
+out=$(bash "$T/home/.claude/hooks/update_config.sh" --force)
+check "CLAUDE.md change refreshes the agents" 1 "$([ -f "$T/agents" ] && echo 1 || echo 0)"
+check "agents refresh is reported" 1 "$(grep -c 'other agents refreshed' <<<"$out")"
+
 rm -f "$T/home/.claude/.wavival-coding-config"
 advance six
 bash "$T/home/.claude/hooks/update_config.sh" --force >/dev/null
