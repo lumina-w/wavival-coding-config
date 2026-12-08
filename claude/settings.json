@@ -120,6 +120,17 @@
             "statusMessage": "Checking push for collisions..."
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 $HOME/.claude/hooks/guard_no_duplicate_checkout.py",
+            "timeout": 15,
+            "statusMessage": "Verificando que no se duplique el repo..."
+          }
+        ]
       }
     ],
     "Stop": [
