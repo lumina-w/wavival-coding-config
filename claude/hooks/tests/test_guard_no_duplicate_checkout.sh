@@ -34,18 +34,19 @@ other="$base/other"
 git init -q "$other"
 git -C "$other" remote add origin git@github.com:acme/other.git
 
-echo "== deny: worktree outside .claude/worktrees =="
+echo "== deny: worktree outside .agents/worktrees =="
 run deny "git worktree add ../app-dev dev" "$repo"  # allow-parent-path: the sibling path this guard must deny
 run deny "git worktree add -b feature/x $base/app-x" "$repo"
 run deny "git -C $repo worktree add /tmp/elsewhere dev" "$base"
 run deny "cd $repo && git worktree add ../app-copy" "$base"  # allow-parent-path: the sibling path this guard must deny
-run deny "git worktree add .claude/worktrees" "$repo"
+run deny "git worktree add .agents/worktrees" "$repo"
+run deny "git worktree add .claude/worktrees/feat-x -b feature/x" "$repo"
 
-echo "== pass: worktree inside .claude/worktrees =="
-run none "git worktree add .claude/worktrees/feat-x -b feature/x" "$repo"
-run none "git -C $repo worktree add $repo/.claude/worktrees/dev dev" "$base"
+echo "== pass: worktree inside .agents/worktrees =="
+run none "git worktree add .agents/worktrees/feat-x -b feature/x" "$repo"
+run none "git -C $repo worktree add $repo/.agents/worktrees/dev dev" "$base"
 run none "git worktree list" "$repo"
-run none "git worktree remove .claude/worktrees/feat-x" "$repo"
+run none "git worktree remove .agents/worktrees/feat-x" "$repo"
 
 echo "== ask: worktree path cannot be resolved =="
 run ask "cd \$DIR && git worktree add x" "$repo"

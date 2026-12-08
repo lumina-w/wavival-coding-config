@@ -2,12 +2,13 @@
 """PreToolUse/Bash guard: one folder per repo; parallel work goes in worktrees.
 
 A repo lives in exactly one folder (its main checkout). Parallel work happens
-in worktrees inside that folder, under `<repo>/.claude/worktrees/<name>`, the
-location Claude Code uses for its own worktrees. This guard denies the ways a
+in worktrees inside that folder, under `<repo>/.agents/worktrees/<name>`, the
+same path for every agent (engineering-standards agent standard), never one
+tool's own folder such as `.claude/worktrees/`. This guard denies the ways a
 second copy of a repo's code gets created next to it:
 
 - `git worktree add <path>` whose path is outside
-  `<main checkout>/.claude/worktrees/`, such as a sibling `repo-dev` folder.
+  `<main checkout>/.agents/worktrees/`, such as a sibling `repo-dev` folder.
 - `git clone` of a repo that already has a checkout in the destination's
   parent folder (same `origin`, compared as host/owner/name), or into a folder
   inside an existing checkout of that same repo.
@@ -30,7 +31,7 @@ import sys
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.realpath(__file__))
 
-WORKTREES = os.path.join(".claude", "worktrees")
+WORKTREES = os.path.join(".agents", "worktrees")
 WT_OPTS_WITH_VALUE = {"-b", "-B", "--orphan", "--reason"}
 CLONE_OPTS_WITH_VALUE = {
     "-o", "--origin", "-b", "--branch", "-u", "--upload-pack", "--reference",
@@ -154,7 +155,7 @@ def check_clone(call, asks):
     inside = main_checkout(probe)
     if inside and repo_id(git(inside, "remote", "get-url", "origin")) == wanted:
         decide("deny", f"Prohibido clonar {url} dentro de su propia carpeta ({inside}). "
-                       "Usa un worktree en .claude/worktrees/ de esa carpeta.")
+                       "Usa un worktree en .agents/worktrees/ de esa carpeta.")
     # A sibling checkout of the same repo next to the destination.
     parent = os.path.dirname(dest)
     try:
@@ -252,7 +253,7 @@ def main():
         check_copies(cmd, cwd)
     if asks:
         decide("ask", f"{asks[0][0].upper()}{asks[0][1:]}. Confirma que no crea otra "
-                      "carpeta del mismo repo fuera de .claude/worktrees/.")
+                      "carpeta del mismo repo fuera de .agents/worktrees/.")
 
 
 if __name__ == "__main__":
