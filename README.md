@@ -157,7 +157,7 @@ its exact rules.
 | `guard_no_claude_branch_push.sh` | any push to a `claude/*` branch |
 | `guard_no_emdash.sh` | a commit whose added lines or message contain an em dash (`lib/emdash.py`) |
 | `guard_push_collision.sh` | a push whose branch conflicts with the default branch or the remote, after a `git fetch --all --prune` |
-| `guard_no_duplicate_checkout.py` | a second folder with a repo's code: `git worktree add` outside `<repo>/.claude/worktrees/`, a `git clone` of a repo that already has a checkout next to the destination (same `origin`), or a recursive `cp`, `rsync` or `ditto` of a checkout. One folder per repo; parallel work goes in worktrees inside it |
+| `guard_no_duplicate_checkout.py` | a second folder with a repo's code: `git worktree add` outside `<repo>/.agents/worktrees/`, a `git clone` of a repo that already has a checkout next to the destination (same `origin`), or a recursive `cp`, `rsync` or `ditto` of a checkout. One folder per repo; parallel work goes in worktrees inside it |
 
 ### `claude/hooks/update_config.sh`: keeps this clone on the latest main
 
