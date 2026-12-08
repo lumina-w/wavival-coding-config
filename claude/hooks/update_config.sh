@@ -24,7 +24,7 @@ hooks_dir="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 if [[ "$hooks_dir" == */claude/hooks ]]; then
   repo="${hooks_dir%/claude/hooks}"
 else
-  repo="$(sed -n 's/^repo=//p' "$hooks_dir/../.wavival-coding-config" 2>/dev/null)"
+  repo="$(sed -n 's/^repo=//p' "$(dirname "$hooks_dir")/.wavival-coding-config" 2>/dev/null)"
 fi
 [ -n "$repo" ] && git -C "$repo" rev-parse --git-dir >/dev/null 2>&1 || exit 0
 
