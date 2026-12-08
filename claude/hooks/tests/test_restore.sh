@@ -3,7 +3,8 @@
 # throwaway HOME, so the real ~/.claude is never touched.
 set -uo pipefail
 
-SRC="$(cd "$(dirname "$0")/../../.." && pwd)/restore.sh"
+TESTS="$(cd "$(dirname "$0")" && pwd)"
+SRC="${TESTS%/claude/hooks/tests}/restore.sh"
 pass=0
 fail=0
 
