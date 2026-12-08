@@ -303,12 +303,18 @@ or other permissions (`chmod -R go-rwx ~`, skipping
 `~/.bashrc` sets `umask 077` so new files stay private. Code lives under
 `~/Projects/<owner>/`, never loose in the home.
 
-**Docker is rootless.** The system `docker.service` and `docker.socket` are
-disabled and the `docker` group is empty: membership in it equals root. The
-daemon runs as a user service (`dockerd-rootless-setuptool.sh install`,
-`loginctl enable-linger wavival`, CLI context `rootless`,
-`DOCKER_HOST=unix:///run/user/1000/docker.sock` in `~/.bashrc`), so a
-container can do at most what the user can.
+**Docker runs without a root daemon.** The system `docker.service` and
+`docker.socket` are disabled and the `docker` group is empty: membership in it
+equals root. The default engine is Docker Desktop
+([Fedora install guide](https://docs.docker.com/desktop/setup/install/linux/fedora/)):
+it runs as the user service `docker-desktop.service`, inside a KVM virtual
+machine, and the CLI reaches it through the context `desktop-linux`
+(`docker context use desktop-linux`, socket `~/.docker/desktop/docker.sock`).
+`~/.bashrc` must not export `DOCKER_HOST`, because that variable overrides the
+selected context. The earlier rootless daemon
+(`dockerd-rootless-setuptool.sh install`, `loginctl enable-linger wavival`,
+context `rootless`, socket `/run/user/1000/docker.sock`) stays installed as a
+fallback: select it per command with `docker --context rootless`.
 
 **Agents.** AI agents (Claude Code and others) run as `wavival`, so Unix
 permissions do not limit them; the Claude Code sandbox does. They write only
