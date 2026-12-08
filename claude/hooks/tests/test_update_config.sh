@@ -67,5 +67,35 @@ rc=$?
 check "exit status is 0" 0 "$rc"
 check "updates once back on main" "$(head_of "$T/seed")" "$(head_of "$T/clone")"
 
+# The hook as restore.sh installs it: a copy in ~/.claude/hooks that finds the
+# clone through ~/.claude/.wavival-coding-config, and runs restore.sh after a
+# pull that touches claude/hooks.
+printf '#!/usr/bin/env bash\ntouch "%s/restored"\n' "$T" >"$T/seed/restore.sh"
+chmod +x "$T/seed/restore.sh"
+git -C "$T/seed" add restore.sh
+git -C "$T/seed" commit -q -m "chore(config): add restore stub"
+git -C "$T/seed" push -q origin main
+bash "$HOOK" --force >/dev/null
+mkdir -p "$T/home/.claude/hooks"
+cp "$HOOK" "$T/home/.claude/hooks/update_config.sh"
+printf 'repo=%s\ncommit=x\n' "$T/clone" >"$T/home/.claude/.wavival-coding-config"
+echo "# change" >>"$T/seed/claude/hooks/update_config.sh"
+git -C "$T/seed" commit -q -am "chore(config): change a hook"
+git -C "$T/seed" push -q origin main
+out=$(bash "$T/home/.claude/hooks/update_config.sh" --force)
+check "copied hook finds the clone through the marker" "$(head_of "$T/seed")" "$(head_of "$T/clone")"
+check "hook change runs restore.sh" 1 "$([ -f "$T/restored" ] && echo 1 || echo 0)"
+check "refresh is reported" 1 "$(grep -c 'refreshed' <<<"$out")"
+
+rm -f "$T/restored"
+advance five
+bash "$T/home/.claude/hooks/update_config.sh" --force >/dev/null
+check "change outside hooks does not run restore.sh" 0 "$([ -f "$T/restored" ] && echo 1 || echo 0)"
+
+rm -f "$T/home/.claude/.wavival-coding-config"
+advance six
+bash "$T/home/.claude/hooks/update_config.sh" --force >/dev/null
+check "copy without a marker does nothing" 0 "$([ "$(head_of "$T/seed")" = "$(head_of "$T/clone")" ] && echo 1 || echo 0)"
+
 echo "update config: $pass passed, $fail failed"
 [ "$fail" = 0 ]
