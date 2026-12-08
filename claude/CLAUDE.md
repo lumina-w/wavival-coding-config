@@ -11,6 +11,7 @@ Default rules for every repo. A project's own `CLAUDE.md` always takes precedenc
 - [Times and dates](#times-and-dates)
 - [Code comments](#code-comments)
 - [Git: one branch per task](#git-one-branch-per-task)
+- [Git: worktrees of one clone, never copies (mandatory)](#git-worktrees-of-one-clone-never-copies-mandatory)
 - [Git: dev/stg/main flow (repos that use it)](#git-devstgmain-flow-repos-that-use-it)
 - [Git: main-only repos](#git-main-only-repos)
   - [Issue labels](#issue-labels)
@@ -70,6 +71,16 @@ Every task lives on its own branch and in its own PR. Mixing two tasks on one br
 - Never commit while on the default branch, and never push directly to its remote ref. The default branch is only reached through a merge or a PR.
 - Force-pushing any branch that maps to `main`/`master` always requires my explicit confirmation.
 - If creating the branch is impossible (no git repo, restricted environment), carry on with what you can and tell me why you could not.
+
+## Git: worktrees of one clone, never copies (mandatory)
+
+On any computer, every repo has exactly one local clone, and all local work happens in worktrees inside it. This applies to every Claude session on every machine.
+
+- Each task gets its own worktree, created inside the clone under `.agents/worktrees/`, on a branch that follows the naming convention above: `git worktree add -b <type>/<description> .agents/worktrees/<type>-<description> <start point>`.
+- **Never** create a second clone, copy the repo folder, or make a sibling directory with the same code (`<repo>-dev`, `<repo>-billing`). Copies share no branches, stashes or worktree list with the clone, so the collision checks and the cleanup above cannot see them.
+- The path is the same for every agent (Claude Code, Codex or any other), never a tool's own folder such as `.claude/worktrees/`.
+- `.agents/worktrees/` goes in the repo's `.gitignore`. Until it does, add it to `.git/info/exclude` before creating the first worktree, so a `git add -A` in the main folder cannot stage a worktree.
+- If you find an existing copy of a repo, do not work in it and do not delete it: report it to me so its work can be pushed and moved into a worktree first.
 
 ## Git: dev/stg/main flow (repos that use it)
 
