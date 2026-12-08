@@ -339,7 +339,7 @@ project's official GitHub release with its checksum verified, never
 
 | Area | Tool | Source | Agents |
 |---|---|---|---|
-| Base | git, `gh`, Docker (rootless), Podman, VS Code, DBeaver, Bruno, tmux, fzf, ripgrep, fd, bat, jq | Fedora / vendor | Use freely |
+| Base | git, `gh`, Docker Desktop (context `desktop-linux`; rootless daemon as fallback), Podman, VS Code, DBeaver, Bruno, tmux, fzf, ripgrep, fd, bat, jq | Fedora / vendor | Use freely |
 | Runtimes | Node via `fnm` (20, 22, 24) with pnpm, Python with `uv`, Java, `psql`, `redis-cli`, `sqlite3` | Fedora / vendor | Use freely; in repos the runtime is the container's |
 | Utilities | `yq` (mikefarah, not Fedora's Python `yq`), `httpie`, `direnv`, `act` | GitHub release / Fedora | Use freely; `direnv allow` only on a repo the owner works in |
 | Local HTTPS | `mkcert` | Fedora | May issue certificates; never read the CA key in `~/.local/share/mkcert` |
