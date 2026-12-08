@@ -100,6 +100,12 @@ are excluded from all of it. It covers:
   one project's docs) stay out of this copy; register them in that project's
   own `.claude/settings.json`.
 - `enabledPlugins`: the plugins to reinstall on a new machine.
+- `sandbox`: Bash runs sandboxed, except `docker compose`, `docker info`,
+  `docker ps` and `docker network`, which need the Docker socket the sandbox
+  blocks (every container runs in Docker). `network.allowedDomains` lets
+  sandboxed `git fetch` and `gh` reach `github.com` and `api.github.com`.
+  Exclusions match the command text: a command with a `VAR=value` prefix
+  stays sandboxed, so pass values through `--env-file` instead.
 - `model`, `theme`, notification flags and `autoMode`.
 - `autoMode.environment` still lists the `.env` paths and the trusted repo of
   one specific project (terracore). Adjust it for the projects on each machine.
