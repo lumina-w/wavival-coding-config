@@ -2,7 +2,7 @@
 
 Instructions for working on this repo. The global instructions that every
 session on the machine loads are a different file, `claude/CLAUDE.md`, which
-`restore.sh` links to `~/.claude/CLAUDE.md`. Read `README.md` for the full
+`restore.sh` copies to `~/.claude/CLAUDE.md`. Read `README.md` for the full
 description of each piece.
 
 ## What this repo is
@@ -11,8 +11,8 @@ description of each piece.
   `claude/CLAUDE.md`, `claude/settings.json`, the global hooks in
   `claude/hooks/` (with `lib/` and `tests/`) and the `docs-sync` skill in
   `claude/skills/`.
-- `restore.sh` installs it into `~/.claude/` (symlinks, plus a copy of
-  `settings.json`); `sync-settings.sh` diffs the live `settings.json` against
+- `restore.sh` installs it into `~/.claude/` (copies of `CLAUDE.md` and
+  `hooks/`, a symlink per skill, and `settings.json` when missing); `sync-settings.sh` diffs the live `settings.json` against
   the copy here.
 - Cloned to `~/Projects/wavival/wavival-coding-config`. The scripts resolve the repo from their
   own location and must keep doing so: never hardcode the clone path in a
