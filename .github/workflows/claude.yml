@@ -26,7 +26,10 @@ jobs:
       packages: read
       id-token: write
       actions: read
-    secrets: inherit
+    # secrets: inherit does not cross from this personal account to the
+    # lumina-w organization's reusable workflow: pass the token by name.
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
     with:
       runner-label: ubuntu-latest
       base_branch: main
