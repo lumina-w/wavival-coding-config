@@ -35,7 +35,7 @@ PERSONAL_DIRS = ("A", "Downloads", "Desktop", "Documents", "Pictures", "Music", 
 BANNED_WORDS = {"final", "copia", "copy"}
 KEBAB = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 EXT = re.compile(r"[a-z0-9]+(?:\.[a-z0-9]+)?")
-SEPARATORS = {"&&", "||", ";", "|", "&"}
+SEPARATORS = {"&&", "||", ";", "|", "&", "\n"}
 
 
 def split_name(name, is_dir):
@@ -147,14 +147,32 @@ def operands(words):
     return out
 
 
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
+
+
+def strip_heredocs(command):
+    """Drop heredoc bodies: their text is data, not words of the command."""
+    out = []
+    pending = []
+    for line in command.split("\n"):
+        if pending:
+            if line.strip() == pending[0]:
+                pending.pop(0)
+            continue
+        out.append(line)
+        pending = [m.group(2) for m in HEREDOC.finditer(line)]
+    return "\n".join(out)
+
+
 def bash_targets(command, cwd, home):
     """(path, is_dir) pairs the command would create or rename."""
-    lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|<>")
+    lexer = shlex.shlex(strip_heredocs(command), posix=True, punctuation_chars=";&|<>\n")
+    lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
     tokens = list(lexer)
     segments, cur = [], []
     for t in tokens:
-        if t in SEPARATORS:
+        if t in SEPARATORS or (t and set(t) <= set(";&|\n")):
             segments.append(cur)
             cur = []
         else:
