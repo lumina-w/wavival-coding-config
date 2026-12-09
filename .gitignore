@@ -8,6 +8,8 @@
 !install-agent-instructions.sh
 !sync-settings.sh
 !check-instructions.sh
+!organize-home/
+!organize-home/**
 !docs/
 !docs/roadmap.md
 !.commitlintrc.json
