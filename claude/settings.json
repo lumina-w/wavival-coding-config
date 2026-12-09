@@ -151,6 +151,17 @@
             "statusMessage": "Verificando que no se duplique el repo..."
           }
         ]
+      },
+      {
+        "matcher": "Write|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 $HOME/.claude/hooks/guard_file_naming.py",
+            "timeout": 10,
+            "statusMessage": "Verificando la convencion de nombres..."
+          }
+        ]
       }
     ],
     "Stop": [
