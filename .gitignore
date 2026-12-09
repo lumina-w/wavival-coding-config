@@ -10,6 +10,8 @@
 !check-instructions.sh
 !organize-home/
 !organize-home/**
+!docs/
+!docs/roadmap.md
 !.commitlintrc.json
 !.github/
 !.github/**

@@ -67,6 +67,7 @@ One convention, used everywhere: **the repo is cloned to
 | `.commitlintrc.json` | n/a | commitlint config for the shared commit and PR title checks |
 | `organize-home/` | `~/.local/share/organize-home/`, `~/.config/systemd/user/` | **copy**, by `organize-home/install.sh` (see [`organize-home/`](#organize-home-weekly-home-organization)) |
 | `CLAUDE.md` (repo root) | n/a | instructions for working on this repo, not restored |
+| `docs/roadmap.md` | n/a | pending work on this repo and the workstation setup |
 
 `.gitignore` is a whitelist: everything not listed in it is ignored, and
 `*.local.json`, `*.bak`, `*.tmp` and Python bytecode are ignored even inside
