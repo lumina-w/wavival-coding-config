@@ -17,10 +17,20 @@ not classify, which you leave in `~/A/por-clasificar/`.
 
 Work on these folders of `$HOME`:
 
-- `Downloads`, `Desktop`, `Documents`, `Pictures`, `Music`, `Videos`, and
-  regular files directly in `$HOME`.
+- `Downloads`, `Desktop`, `Documents`, `Music`, `Videos`, and regular files
+  directly in `$HOME`.
 - `~/A`, except `A/sensitive/`, `A/por-clasificar/` (handled in step 4) and
   `A/docs/reportes-organizacion/`.
+
+**`~/Pictures` and everything starred is off limits** (owner's rule): never
+move, rename, upload or delete anything in `~/Pictures`, nor any local file or
+folder starred in the file manager, nor any Drive file or folder that is
+starred. The starred local paths are listed at the end of this prompt
+(`STARRED_LOCAL=`); get the starred Drive items once at the start with
+`rclone backend query gdrive: "starred = true and trashed = false"` and skip
+them and everything inside a starred Drive folder in every step, including
+step 6 and step 8. Commands that name `Pictures` or a starred local path are
+refused.
 
 **`~/Projects` is strictly forbidden** (owner's rule): never list, read,
 hash, move, rename, upload or delete anything inside it, not even to compare.

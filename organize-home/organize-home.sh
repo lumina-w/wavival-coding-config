@@ -29,7 +29,7 @@ read_only=(
   "Bash(md5sum:*)" "Bash(sort:*)" "Bash(uniq:*)" "Bash(grep:*)" "Bash(awk:*)"
   "Bash(cut:*)" "Bash(wc:*)" "Bash(head:*)" "Bash(tail:*)" "Bash(date:*)"
   "Bash(sed:*)" "Bash(tr:*)" "Bash(cat:*)" "Bash(echo:*)" "Bash(printf:*)" "Bash(xargs:*)"
-  "Bash(tar -tzf:*)" "Bash(tar -tf:*)" "Bash(join:*)" "Bash(comm:*)" "Bash(pdftotext:*)" "Bash(rclone lsd:*)"
+  "Bash(rclone backend query:*)" "Bash(tar -tzf:*)" "Bash(tar -tf:*)" "Bash(join:*)" "Bash(comm:*)" "Bash(pdftotext:*)" "Bash(rclone lsd:*)"
   "Bash(rpm -q:*)" "Bash(rpm -qp:*)" "Bash(flatpak list:*)"
   "Bash(rclone lsf:*)" "Bash(rclone lsl:*)" "Bash(rclone md5sum:*)" "Bash(rclone check:*)"
   "Write" "Bash(mkdir:*)"
@@ -52,14 +52,30 @@ fi
 # `gk ai hook run --blocking`) hung headless runs for over an hour before their
 # first command. The user's own hooks, such as the file naming guard, still load.
 projects="$HOME/Projects"
+# Folders starred in the file manager (Nautilus) are never touched, like
+# ~/Pictures. Nautilus keeps the stars in a SQLite store.
+starred=$(python3 -I - "$HOME/.local/share/nautilus/tags/meta.db" <<'PY' 2>/dev/null || true
+import sqlite3, sys, urllib.parse
+try:
+    db = sqlite3.connect("file:%s?mode=ro" % sys.argv[1], uri=True)
+    rows = db.execute('SELECT r.Uri FROM Resource r JOIN "nautilus:File" f ON f.ID = r.ID WHERE f."nautilus:starred" = 1')
+    for (uri,) in rows:
+        if uri.startswith("file://"):
+            print(urllib.parse.unquote(uri[7:]))
+except Exception:
+    pass
+PY
+)
 plugins_off=$(jq -c '(.enabledPlugins // {}) | map_values(false)' "$HOME/.claude/settings.json" 2>/dev/null || echo '{}')
-settings=$(jq -nc --arg p "/$projects" --arg raw "$projects" --argjson off "$plugins_off" '{
+protected=$(printf '%s\n%s\n' "$HOME/Pictures" "$starred" | jq -Rsc 'split("\n") | map(select(length > 0))')
+settings=$(jq -nc --arg p "/$projects" --arg raw "$projects" --argjson off "$plugins_off" --argjson prot "$protected" '{
   enabledPlugins: $off,
   sandbox: {network: {allowedDomains: ["www.googleapis.com", "oauth2.googleapis.com"]}},
   permissions: {deny: [
     "Read(\($p)/**)", "Edit(\($p)/**)",
-    "Bash(*\($raw)*)", "Bash(*~/Projects*)", "Bash(*$HOME/Projects*)", "Bash(*/Projects*)", "Bash(*Projects/*)"
-  ]}
+    "Bash(*\($raw)*)", "Bash(*~/Projects*)", "Bash(*$HOME/Projects*)", "Bash(*/Projects*)", "Bash(*Projects/*)",
+    "Bash(*Pictures*)"
+  ] + ($prot | map("Edit(/\(.)/**)", "Bash(*\(.)*)"))}
 }')
 
 cd "$HOME"
@@ -68,7 +84,8 @@ set +e
   echo "== organize-home $MODE $(TZ=America/Bogota date '+%F %R') COT"
   timeout --kill-after=1m 3h "$claude_bin" -p "$(cat "$here/prompt.md")
 
-MODE=$MODE" \
+MODE=$MODE
+STARRED_LOCAL=$starred" \
     --permission-mode acceptEdits \
     --settings "$settings" \
     --strict-mcp-config \

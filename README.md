@@ -241,8 +241,9 @@ A systemd user timer (`organize-home.timer`, Sundays 09:00 `America/Bogota`,
 `Persistent=true` so a missed run happens at the next boot) starts
 `organize-home.sh`, which runs a headless Claude Code session (`claude -p`)
 with `prompt.md` from `$HOME`. The session classifies `Downloads`, `Desktop`,
-`Documents`, `Pictures`, `Music`, `Videos`, loose files in `$HOME` and `~/A`
-into the folders of the `gdrive:` rclone remote, so every piece of data lives
+`Documents`, `Music`, `Videos`, loose files in `$HOME` and `~/A`
+into the folders of the `gdrive:` rclone remote (never `~/Pictures`,
+folders starred in Nautilus or items starred in Drive, which stay as they are), so every piece of data lives
 once, in Drive:
 
 - compares by MD5: a local file already in Drive is deleted locally; anything
