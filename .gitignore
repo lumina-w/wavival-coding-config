@@ -8,6 +8,8 @@
 !install-agent-instructions.sh
 !sync-settings.sh
 !check-instructions.sh
+!docs/
+!docs/roadmap.md
 !.commitlintrc.json
 !.github/
 !.github/**
