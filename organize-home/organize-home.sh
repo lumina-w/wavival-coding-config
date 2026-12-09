@@ -29,7 +29,7 @@ read_only=(
   "Bash(md5sum:*)" "Bash(sort:*)" "Bash(uniq:*)" "Bash(grep:*)" "Bash(awk:*)"
   "Bash(cut:*)" "Bash(wc:*)" "Bash(head:*)" "Bash(tail:*)" "Bash(date:*)"
   "Bash(sed:*)" "Bash(tr:*)" "Bash(cat:*)" "Bash(echo:*)" "Bash(printf:*)" "Bash(xargs:*)"
-  "Bash(rclone backend query:*)" "Bash(tar -tzf:*)" "Bash(tar -tf:*)" "Bash(join:*)" "Bash(comm:*)" "Bash(pdftotext:*)" "Bash(rclone lsd:*)"
+  "Bash(rclone backend query:*)" "Bash(tar -tzf:*)" "Bash(tar -tf:*)" "Bash(tar -tzvf:*)" "Bash(tar -tvf:*)" "Bash(rclone cat:*)" "Bash(join:*)" "Bash(comm:*)" "Bash(pdftotext:*)" "Bash(rclone lsd:*)"
   "Bash(rpm -q:*)" "Bash(rpm -qp:*)" "Bash(flatpak list:*)"
   "Bash(rclone lsf:*)" "Bash(rclone lsl:*)" "Bash(rclone md5sum:*)" "Bash(rclone check:*)"
   "Write" "Bash(mkdir:*)"
