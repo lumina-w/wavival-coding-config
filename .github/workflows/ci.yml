@@ -30,7 +30,7 @@ jobs:
       - name: Syntax
         run: |
           bash -n check-instructions.sh restore.sh sync-settings.sh install-agent-instructions.sh \
-            claude/hooks/*.sh claude/hooks/lib/*.sh claude/hooks/tests/*.sh
+            claude/hooks/*.sh claude/hooks/lib/*.sh claude/hooks/tests/*.sh organize-home/*.sh
           python3 -m py_compile claude/hooks/*.py claude/hooks/lib/*.py \
             claude/skills/docs-sync/scripts/docs_scan.py
           python3 -m json.tool claude/settings.json >/dev/null
@@ -42,6 +42,8 @@ jobs:
             bash "$t"
             echo "::endgroup::"
           done
+      - name: Organizer install dry run
+        run: HOME="$(mktemp -d)" ./organize-home/install.sh --dry-run
       - name: Restore dry run
         run: HOME="$(mktemp -d)" ./restore.sh --dry-run
       - name: Agent instructions dry run

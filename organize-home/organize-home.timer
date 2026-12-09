@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the home organization every Sunday at 09:00 Colombia time
+
+[Timer]
+OnCalendar=Sun *-*-* 09:00:00 America/Bogota
+Persistent=true
+RandomizedDelaySec=600
+
+[Install]
+WantedBy=timers.target
