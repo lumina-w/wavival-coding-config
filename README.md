@@ -55,7 +55,7 @@ One convention, used everywhere: **the repo is cloned to
 | Path in this repo | Restored to | How |
 |---|---|---|
 | `claude/CLAUDE.md` | `~/.claude/CLAUDE.md` | **copy** of the committed file |
-| `claude/hooks/` (10 hooks, `lib/`, `tests/`) | `~/.claude/hooks/` | **copy** of the committed directory |
+| `claude/hooks/` (11 hooks, `lib/`, `tests/`) | `~/.claude/hooks/` | **copy** of the committed directory |
 | `claude/skills/docs-sync/` | `~/.claude/skills/docs-sync/` | symlink (one per skill) |
 | `claude/settings.json` | `~/.claude/settings.json` | **copy**, only when missing (or with `--settings`) |
 | `restore.sh` | n/a | installs everything above |
@@ -99,7 +99,7 @@ are excluded from all of it. It covers:
   employer, a machine, an email or a credential was pruned before it was
   versioned; Claude Code asks again when it needs a rule that is not here.
 - `hooks`: registers every hook below. `PreToolUse` on `Bash` for the
-  guards, `Stop` for the docs reminder, and `SessionStart`,
+  guards (plus `Write` for the file naming guard), `Stop` for the docs reminder, and `SessionStart`,
   `UserPromptSubmit` and `PostToolUse` (after `gh pr merge`) for the merged
   branch cleanup. Project-specific hooks (such as a `SessionStart` that pulls
   one project's docs) stay out of this copy; register them in that project's
@@ -169,6 +169,20 @@ its exact rules.
 | `guard_no_emdash.sh` | a commit whose added lines or message contain an em dash (`lib/emdash.py`) |
 | `guard_push_collision.sh` | a push whose branch conflicts with the default branch or the remote, after a `git fetch --all --prune` |
 | `guard_no_duplicate_checkout.py` | a second folder with a repo's code: `git worktree add` outside `<repo>/.agents/worktrees/`, a `git clone` of a repo that already has a checkout next to the destination (same `origin`), or a recursive `cp`, `rsync` or `ditto` of a checkout. One folder per repo; parallel work goes in worktrees inside it |
+
+### `claude/hooks/guard_file_naming.py`: personal file names
+
+`PreToolUse` hook on `Write` and `Bash`. Denies, with a suggested name, a file
+or folder created under the personal folders of `$HOME` (`A`, `Downloads`,
+`Desktop`, `Documents`, `Pictures`, `Music`, `Videos`, and files directly in
+`$HOME`) or sent to a `gdrive:` rclone destination when its name breaks the
+`file-naming-convention` skill: not kebab-case, longer than 60 characters
+without the extension, a `dd-mm-yyyy` or `dd-mm-yy` date instead of
+`yyyy-mm-dd`, or a `final`/`copia`/`copy` variant instead of `-2`. Bash calls
+checked: `mv`/`cp` destinations, `mkdir`, `touch`, `>`/`>>` targets and
+`rclone copyto/moveto`. Repos (such as `~/Projects`), dotfiles and temp paths
+are never checked, and an unparseable payload or command is allowed.
+Tests: `bash claude/hooks/tests/test_guard_file_naming.sh` (fake `$HOME`).
 
 ### `claude/hooks/update_config.sh`: keeps this clone on the latest main
 
