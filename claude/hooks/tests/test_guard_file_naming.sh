@@ -70,7 +70,16 @@ bash_run none "$(printf "git commit -F - <<'EOF'\nfeat(x): y\n\nCo-Authored-By: 
 bash_run none "$(printf 'gh pr create --body-file - <<EOF\n- a -> b\n> quoted\nEOF\nmkdir -p ~/A/docs/ok-folder')" "$H/A"
 bash_run none "$(printf "cat <<-'END' | wc -l\n\t> x\n\tEND")" "$H/A"
 
+echo "== pass: unresolved variables, cd into a repo =="
+bash_run none 'P=/tmp/x; printf hi > $P/rm-commit.txt' "$H/A"
+bash_run none 'echo hi > "${OUT}/Bad Name.txt"' "$H/A"
+bash_run none 'mv x.txt "$(date +%F)_Report.txt"' "$H/A"
+bash_run none "cd ~/Projects/repo && touch New_File.txt" "$H/A"
+bash_run none "cd /tmp && mkdir Weird_Dir" "$H/A"
+
 echo "== deny: bad names =="
+bash_run deny "cd ~/A/docs && touch Mala_Nota.txt" /tmp
+bash_run deny "cd && touch Raiz_Mala.txt" /tmp
 bash_run deny "$(printf "cat > ~/A/docs/Mala Nota.txt <<'EOF'\nhola\nEOF")"
 bash_run deny "$(printf "cat <<'EOF'\nok\nEOF\nmkdir ~/A/Nueva_Carpeta")"
 bash_run deny "$(printf "ls;\n\nmkdir ~/A/Otra_Carpeta")"
