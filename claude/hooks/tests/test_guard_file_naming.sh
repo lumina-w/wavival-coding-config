@@ -65,7 +65,15 @@ check none "edit tool" "$(decision "$(jq -nc --arg p "$H/A/Bad Name.md" '{tool_n
 check none "bad json" "$(decision 'not json')"
 bash_run none "echo 'unbalanced"
 
+echo "== pass: heredoc bodies are data, not redirects =="
+bash_run none "$(printf "git commit -F - <<'EOF'\nfeat(x): y\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF")" "$H/A"
+bash_run none "$(printf 'gh pr create --body-file - <<EOF\n- a -> b\n> quoted\nEOF\nmkdir -p ~/A/docs/ok-folder')" "$H/A"
+bash_run none "$(printf "cat <<-'END' | wc -l\n\t> x\n\tEND")" "$H/A"
+
 echo "== deny: bad names =="
+bash_run deny "$(printf "cat > ~/A/docs/Mala Nota.txt <<'EOF'\nhola\nEOF")"
+bash_run deny "$(printf "cat <<'EOF'\nok\nEOF\nmkdir ~/A/Nueva_Carpeta")"
+bash_run deny "$(printf "ls;\n\nmkdir ~/A/Otra_Carpeta")"
 write deny "$H/A/docs/Roadmap TerraCore.md"
 write deny "$H/A/docs/roadmap_terracore.md"
 write deny "$H/A/docs/roadmapTerracore.md"
