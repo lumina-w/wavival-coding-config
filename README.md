@@ -66,6 +66,7 @@ One convention, used everywhere: **the repo is cloned to
 | `.github/workflows/` | n/a | CI, auto-merge and the daily instructions sync (see [CI, auto-merge and the daily sync](#ci-auto-merge-and-the-daily-sync)) |
 | `.commitlintrc.json` | n/a | commitlint config for the shared commit and PR title checks |
 | `CLAUDE.md` (repo root) | n/a | instructions for working on this repo, not restored |
+| `docs/roadmap.md` | n/a | pending work on this repo and the workstation setup |
 
 `.gitignore` is a whitelist: everything not listed in it is ignored, and
 `*.local.json`, `*.bak`, `*.tmp` and Python bytecode are ignored even inside
