@@ -33,7 +33,7 @@ What is still here and does know about `dev -> stg -> main`, and why:
 ## Name and location
 
 One convention, used everywhere: **the repo is cloned to
-`~/Projects/wavival/wavival-coding-config`, the same name it has on GitHub.**
+`~/Projects/wavival/platform/wavival-coding-config`, the same name it has on GitHub.**
 
 - The scripts do not hardcode that path. `restore.sh` and `sync-settings.sh`
   resolve the repo from their own location, so they work from any clone.
@@ -41,11 +41,11 @@ One convention, used everywhere: **the repo is cloned to
   and the skill symlinks point to wherever the clone was when it ran. After
   moving or renaming the clone, re-run `restore.sh` from the new location.
 - Personal code lives under `~/Projects/<owner>/`, never loose in `~/`, so the
-  clone sits next to wavival's other personal repos.
+  clone sits under `platform/` with the rest of wavival's tooling.
 - Older machines may still have the clone at `~/wavival-coding-config` (the
   previous location) or `~/lumina-w-dotfiles` (the repo's previous name). It
   keeps working there. To switch to the convention:
-  `mv <old-clone> ~/Projects/wavival/wavival-coding-config && ~/Projects/wavival/wavival-coding-config/restore.sh`.
+  `mv <old-clone> ~/Projects/wavival/platform/wavival-coding-config && ~/Projects/wavival/platform/wavival-coding-config/restore.sh`.
   `restore.sh` replaces the old links with copies and relinks the skills.
 - The backup folder `~/.claude-dotfiles-backup/` keeps its old name on
   purpose, so backups made before the rename stay in the same place.
@@ -369,10 +369,10 @@ project's official GitHub release with its checksum verified, never
 ## Restore on a new machine
 
 ```bash
-git clone <repo-url> ~/Projects/wavival/wavival-coding-config
-~/Projects/wavival/wavival-coding-config/restore.sh --dry-run   # review what would happen
-~/Projects/wavival/wavival-coding-config/restore.sh
-~/Projects/wavival/wavival-coding-config/install-agent-instructions.sh
+git clone <repo-url> ~/Projects/wavival/platform/wavival-coding-config
+~/Projects/wavival/platform/wavival-coding-config/restore.sh --dry-run   # review what would happen
+~/Projects/wavival/platform/wavival-coding-config/restore.sh
+~/Projects/wavival/platform/wavival-coding-config/install-agent-instructions.sh
 ```
 
 Then:
@@ -403,12 +403,12 @@ for f in CLAUDE.md hooks skills/docs-sync settings.json; do
   fi
 done
 
-cp ~/Projects/wavival/wavival-coding-config/claude/CLAUDE.md ~/.claude/CLAUDE.md
-cp -a ~/Projects/wavival/wavival-coding-config/claude/hooks ~/.claude/hooks
-printf 'repo=%s\ncommit=%s\n' ~/Projects/wavival/wavival-coding-config \
-  "$(git -C ~/Projects/wavival/wavival-coding-config rev-parse HEAD)" >~/.claude/.wavival-coding-config
-ln -s ~/Projects/wavival/wavival-coding-config/claude/skills/docs-sync ~/.claude/skills/docs-sync
-install -m 600 ~/Projects/wavival/wavival-coding-config/claude/settings.json ~/.claude/settings.json
+cp ~/Projects/wavival/platform/wavival-coding-config/claude/CLAUDE.md ~/.claude/CLAUDE.md
+cp -a ~/Projects/wavival/platform/wavival-coding-config/claude/hooks ~/.claude/hooks
+printf 'repo=%s\ncommit=%s\n' ~/Projects/wavival/platform/wavival-coding-config \
+  "$(git -C ~/Projects/wavival/platform/wavival-coding-config rev-parse HEAD)" >~/.claude/.wavival-coding-config
+ln -s ~/Projects/wavival/platform/wavival-coding-config/claude/skills/docs-sync ~/.claude/skills/docs-sync
+install -m 600 ~/Projects/wavival/platform/wavival-coding-config/claude/settings.json ~/.claude/settings.json
 ```
 
 ## What is left out on purpose, and why
@@ -442,7 +442,7 @@ Nothing is rewritten when the copy is installed. Hook commands use a literal
 To see what changed on this machine before committing:
 
 ```bash
-~/Projects/wavival/wavival-coding-config/sync-settings.sh
+~/Projects/wavival/platform/wavival-coding-config/sync-settings.sh
 ```
 
 To adopt a change, edit `claude/settings.json` by hand, then review

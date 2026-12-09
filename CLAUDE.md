@@ -14,7 +14,7 @@ description of each piece.
 - `restore.sh` installs it into `~/.claude/` (copies of `CLAUDE.md` and
   `hooks/`, a symlink per skill, and `settings.json` when missing); `sync-settings.sh` diffs the live `settings.json` against
   the copy here.
-- Cloned to `~/Projects/wavival/wavival-coding-config`. The scripts resolve the repo from their
+- Cloned to `~/Projects/wavival/platform/wavival-coding-config`. The scripts resolve the repo from their
   own location and must keep doing so: never hardcode the clone path in a
   script.
 

@@ -132,7 +132,9 @@ def names_to_check(path, home, is_dir):
 def resolve(word, cwd, home):
     if word.startswith("gdrive:"):
         return word
-    word = os.path.expandvars(os.path.expanduser(word.replace("$HOME", home)))
+    word = os.path.expandvars(os.path.expanduser(word.replace("${HOME}", home).replace("$HOME", home)))
+    if "$" in word or "`" in word:
+        return None  # an unresolved variable or substitution: the real name is unknown
     return word if os.path.isabs(word) else os.path.join(cwd, word)
 
 
@@ -201,19 +203,25 @@ def bash_targets(command, cwd, home):
             continue
         prog, args = os.path.basename(words[0]), words[1:]
         ops = operands(args)
+        if prog == "cd":
+            new = resolve(ops[0], cwd, home) if ops else home
+            cwd = new or cwd
+            continue
         if prog in ("mv", "cp") and len(ops) >= 2:
             dest = resolve(ops[-1], cwd, home)
+            if dest is None:
+                continue
             if os.path.isdir(dest):
-                targets += [(os.path.join(dest, os.path.basename(s.rstrip("/"))), os.path.isdir(resolve(s, cwd, home))) for s in ops[:-1]]
+                targets += [(os.path.join(dest, os.path.basename(s.rstrip("/"))), os.path.isdir(resolve(s, cwd, home) or "")) for s in ops[:-1]]
             else:
-                targets.append((dest, os.path.isdir(resolve(ops[0], cwd, home))))
+                targets.append((dest, os.path.isdir(resolve(ops[0], cwd, home) or "")))
         elif prog == "mkdir":
             targets += [(resolve(o, cwd, home), True) for o in ops]
         elif prog == "touch":
             targets += [(resolve(o, cwd, home), False) for o in ops]
         elif prog == "rclone" and ops and ops[0] in ("copyto", "moveto") and len(ops) >= 3:
             targets.append((resolve(ops[-1], cwd, home), False))
-    return targets
+    return [(p, d) for p, d in targets if p]
 
 
 def main():
