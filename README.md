@@ -65,6 +65,7 @@ One convention, used everywhere: **the repo is cloned to
 | `check-instructions.sh` | n/a | checks `claude/CLAUDE.md` against the copy in engineering-standards, or updates it |
 | `.github/workflows/` | n/a | CI, auto-merge and the daily instructions sync (see [CI, auto-merge and the daily sync](#ci-auto-merge-and-the-daily-sync)) |
 | `.commitlintrc.json` | n/a | commitlint config for the shared commit and PR title checks |
+| `organize-home/` | `~/.local/share/organize-home/`, `~/.config/systemd/user/` | **copy**, by `organize-home/install.sh` (see [`organize-home/`](#organize-home-weekly-home-organization)) |
 | `CLAUDE.md` (repo root) | n/a | instructions for working on this repo, not restored |
 
 `.gitignore` is a whitelist: everything not listed in it is ignored, and
@@ -232,6 +233,39 @@ It does not create files, changelogs or "what's new" sections.
 The skill text is in Spanish.
 
 There were no custom slash commands or subagents when this repo was created.
+
+### `organize-home/`: weekly home organization
+
+A systemd user timer (`organize-home.timer`, Sundays 09:00 `America/Bogota`,
+`Persistent=true` so a missed run happens at the next boot) starts
+`organize-home.sh`, which runs a headless Claude Code session (`claude -p`)
+with `prompt.md` from `$HOME`. The session classifies `Downloads`, `Desktop`,
+`Documents`, `Pictures`, `Music`, `Videos`, loose files in `$HOME` and `~/A`
+into the folders of the `gdrive:` rclone remote, so every piece of data lives
+once, in Drive:
+
+- compares by MD5: a local file already in Drive is deleted locally; anything
+  else is uploaded to the Drive folder it belongs to, renamed to the
+  `file-naming-convention` skill, verified, and then deleted locally;
+- moves what it cannot classify to `~/A/por-clasificar/` and retries it every
+  week;
+- deletes local duplicates, installers already installed and broken files;
+- sends duplicates inside Drive (same MD5 in two paths) to the Drive trash,
+  keeping the best placed copy, and only reports older versions;
+- reviews the whole Drive every week: renames folders and files that break
+  the naming convention and moves misplaced files to the right folder;
+- never touches `~/Projects`: the run's `permissions.deny` blocks reading and
+  editing there and any Bash command that names it (checked with a headless
+  session: listing, reading, globbing, `touch`, `Write` and `cd` all refused);
+- never touches private keys, `.env` files, credentials, `A/sensitive`,
+  dotfiles or git repos;
+- writes a Spanish report to `~/A/docs/reportes-organizacion/`.
+
+Tools are limited with `--allowedTools`; `--dry-run` also disallows `mv`,
+`rm`, `Edit` and every rclone write, so it only writes the report. Logs (one
+JSON event per step) go to `~/.local/state/organize-home/`, and a desktop notification names the report.
+Install or update with `organize-home/install.sh` (copies, then enables the
+timer); run once by hand with `~/.local/share/organize-home/organize-home.sh [--dry-run]`.
 
 ### `restore.sh`
 
